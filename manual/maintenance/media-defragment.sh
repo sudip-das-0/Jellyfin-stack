@@ -11,7 +11,7 @@ SCRIPTS_ROOT="${SCRIPTS_ROOT:-/mnt/jellyfin/scripts}"
 # shellcheck source=../lib/stack-paths.sh
 source "${SCRIPTS_ROOT}/lib/stack-paths.sh"
 # shellcheck source=../lib/lg_tv_extents.sh
-source "${MANUAL_LIB_DIR}/lg_tv_extents.sh"
+source "${MANUAL_LIB_DIR:-${SCRIPTS_ROOT}/manual/lib}/lg_tv_extents.sh"
 
 FORCE=0
 if [[ "${1:-}" == "--force" ]]; then

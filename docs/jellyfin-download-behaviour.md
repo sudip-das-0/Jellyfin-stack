@@ -106,7 +106,7 @@ Runs immediately after dedupe in `download-maintenance.sh`.
 | Replace | `lg-tv-optimize-media.sh` HEVC→H.264 / AV1→H.264: **VAAPI → QSV → libx264 (CPU, AV1 only after HW retries)**; then **replaces** the original only if output passes **duration + 8s video decode** checks. |
 | Blu-ray REMUX | **In-library by default** (same queue as everything else): HEVC/AV1 → H.264 transcode when needed; H.264 REMUX → stereo AAC remux. Set **`LG_TV_SKIP_REMUX=1`** in `.env` only if you want to keep masters untouched. |
 | Legacy skip list | Paths on **`optimize.skipped`** are not re-queued until you run **`manual/lg-tv/lg-tv-requeue-skipped.sh`** (e.g. after turning skip flags off). |
-| Failures | Failed jobs are **re-queued** (up to 3×). **4K/UHD** allowed (`LG_TV_MAX_HEIGHT=0`). Queue leftover files: `lg-tv-queue-unoptimized.sh`. |
+| Failures | Failed jobs are **re-queued** (up to 4× by default), then **dead-letter**. Re-open: `manual/lg-tv/lg-tv-requeue-deadletter.sh`. **4K/UHD** allowed (`LG_TV_MAX_HEIGHT=0`). Backlog: `lg-tv/lg-tv-queue-unoptimized.sh`. |
 
 **Timers / services (user systemd, `linger` on):**
 
@@ -124,7 +124,7 @@ Runs immediately after dedupe in `download-maintenance.sh`.
 
 **Logs:** `/mnt/jellyfin/logs/stall-recovery/lg-tv-optimize.log`  
 **Queue:** `/mnt/jellyfin/logs/lg-tv/optimize.queue`  
-**Dead letter (failed 3×):** `/mnt/jellyfin/logs/lg-tv/optimize.deadletter.log`  
+**Dead letter:** `/mnt/jellyfin/logs/lg-tv/optimize.deadletter.log` — retry via `manual/lg-tv/lg-tv-requeue-deadletter.sh`  
 **Retry counts:** `/mnt/jellyfin/logs/lg-tv/optimize.retries.tsv`
 
 **Subtitles (server default):** User **Dimpu** → subtitles **Always on** (English). Order: (1) on import, copy the release `.srt` whose **SxxExx** matches the episode, (2) extract embedded subs to `.eng.srt` before LG TV remux, (3) **Bazarr** (OpenSubtitles.com) on webhooks + 6 h wanted search, (4) **LAPSE** aligns each new sidecar (Jellyfin refresh → `POST /Lapse/Sync` → refresh) from Bazarr post-processing, the import hook queue, or `download-movie-subs-yify.py`. Jellyfin plays external `.eng.srt`; the **Open Subtitles** plugin enables manual “Search subtitles” in the player.

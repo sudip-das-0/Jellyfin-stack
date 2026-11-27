@@ -1,5 +1,7 @@
 # systemd user units (templates)
 
+Units only reference **automated** paths under the repo root (`download-maintenance.sh`, `lg-tv/`, `host/`, …). Manual tools live in [`manual/`](../../manual/README.md). See [`docs/automation-manifest.md`](../../docs/automation-manifest.md).
+
 Install or refresh after editing:
 
 ```bash

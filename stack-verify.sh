@@ -167,6 +167,39 @@ if [[ -f "$JELLYFIN_DB" ]]; then
   [[ "${stale_db:-0}" == 0 ]] && ok "jellyfin.db library paths on live mount" \
     || warn "jellyfin.db has $stale_db item path(s) still pointing at old mount names"
 fi
+echo "=== Repo layout (automated vs manual) ==="
+need_file "$DIR/docs/automation-manifest.md"
+need_file "$DIR/manual/README.md"
+need_file "$DIR/archive/deprecated/README.md"
+for stale in \
+  maintenance/retry-failed-downloads.py \
+  maintenance/repair-sidecars-from-torrents.py \
+  maintenance/media-defragment.sh \
+  maintenance/sync-movie-subtitles.py \
+  apply/bazarr-resync-from-arr.sh \
+  apply/apply-qsv-transcode-policy.sh \
+  host/jellyfin-cli.sh \
+  host/jf.sh \
+  jellyfin/jellyfin-db-trim.sh; do
+  [[ -e "$DIR/$stale" ]] && warn "pre-refactor path still exists: $stale (should be under manual/ or archive/)"
+done
+for m in \
+  manual/lg-tv/lg-tv-requeue-skipped.sh \
+  manual/maintenance/retry-failed-downloads.py \
+  manual/apply/bazarr-resync-from-arr.sh; do
+  need_exec "$DIR/$m"
+done
+JF_CLI="${MANUAL_DIR}/host/jellyfin-cli.sh"
+if [[ -x "$JF_CLI" ]]; then
+  ok "manual CLI: $JF_CLI"
+  if [[ -x "${HOME}/.local/bin/jellyfin" ]] \
+    && ! cmp -s "$JF_CLI" "${HOME}/.local/bin/jellyfin" 2>/dev/null; then
+    warn "reinstall CLI: install -m 755 $JF_CLI ~/.local/bin/jellyfin; install -m 755 ${MANUAL_DIR}/host/jf.sh ~/.local/bin/jf"
+  elif [[ -x "${HOME}/.local/bin/jellyfin" ]]; then
+    ok "~/.local/bin/jellyfin matches manual/host/jellyfin-cli.sh"
+  fi
+fi
+
 need_exec "$DIR/lg-tv/lg-tv-process-queue.sh"
 need_exec "$DIR/lg-tv/lg-tv-optimize-daemon.sh"
 need_exec "$DIR/lg-tv/lg-tv-optimize-media.sh"

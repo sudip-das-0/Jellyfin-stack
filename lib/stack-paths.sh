@@ -25,6 +25,7 @@ APPLY_DIR="${SCRIPTS_ROOT}/apply"
 LGTV_SCRIPTS="${SCRIPTS_ROOT}/lg-tv"
 MAINT_DIR="${SCRIPTS_ROOT}/maintenance"
 MANUAL_DIR="${SCRIPTS_ROOT}/manual"
+MANUAL_LGTV_DIR="${MANUAL_DIR}/lg-tv"
 MANUAL_LIB_DIR="${MANUAL_DIR}/lib"
 MANUAL_MAINT_DIR="${MANUAL_DIR}/maintenance"
 ARCHIVE_DIR="${SCRIPTS_ROOT}/archive"
@@ -32,6 +33,8 @@ HOST_DIR="${SCRIPTS_ROOT}/host"
 JF_SCRIPTS="${SCRIPTS_ROOT}/jellyfin"
 HOOKS_DIR="${SCRIPTS_ROOT}/hooks"
 TEMP_DIR="${SCRIPTS_ROOT}/temp"
+export SCRIPTS_ROOT LIB_DIR APPLY_DIR MAINT_DIR LGTV_SCRIPTS JF_SCRIPTS HOOKS_DIR HOST_DIR \
+  MANUAL_DIR MANUAL_LGTV_DIR MANUAL_LIB_DIR MANUAL_MAINT_DIR ARCHIVE_DIR TEMP_DIR
 # Queue/flock helpers shared with the *arr container hooks (queue_append_unique, queue_drain, ...).
 # shellcheck source=../hooks/hook-lib.sh
 source "${HOOKS_DIR}/hook-lib.sh"

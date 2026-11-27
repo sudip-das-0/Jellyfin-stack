@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
 # Apply media-lang-policy globally + backfill existing library (English subs, audio allow-list).
+# register-stack-hooks.sh runs --settings-only only. Full library backfill is manual.
 # Ongoing/new imports: arr-import-postprocess.sh + lg-tv-new-media-watch (no extra step).
 set -euo pipefail
 

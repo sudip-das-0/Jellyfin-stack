@@ -22,8 +22,16 @@ LIB_DIR = SCRIPTS_ROOT / "lib"
 from stack_env import load_stack_env_file  # noqa: E402
 
 load_stack_env_file(SCRIPTS_ROOT / ".env")
+APPLY_DIR = SCRIPTS_ROOT / "apply"
 HOOKS_DIR = SCRIPTS_ROOT / "hooks"
 HOST_DIR = SCRIPTS_ROOT / "host"
+JF_SCRIPTS = SCRIPTS_ROOT / "jellyfin"
+LGTV_SCRIPTS = SCRIPTS_ROOT / "lg-tv"
+MAINT_DIR = SCRIPTS_ROOT / "maintenance"
+MANUAL_DIR = SCRIPTS_ROOT / "manual"
+MANUAL_MAINT_DIR = MANUAL_DIR / "maintenance"
+MANUAL_LIB_DIR = MANUAL_DIR / "lib"
+ARCHIVE_DIR = SCRIPTS_ROOT / "archive"
 TEMP_DIR = SCRIPTS_ROOT / "temp"
 _arr_cfg_root = os.environ.get("ARR_CONFIG_ROOT", "").strip()
 if _arr_cfg_root:

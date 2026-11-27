@@ -73,6 +73,8 @@ Live transcode files go to **`/mnt/jellyfin/jellyfin/cache/transcodes`** (contai
 - Jellyfin delete-guard / *arr unmonitor
 - qBit speed profiles, stall recovery, missing-episode search
 
+**Repo layout:** Automated scripts stay under `hooks/`, `lg-tv/`, `maintenance/`, `apply/`, `jellyfin/`. Operator tools: [`manual/`](../manual/README.md). Map: [`docs/automation-manifest.md`](automation-manifest.md).
+
 ## How to confirm a title was rewritten
 
 ```bash
