@@ -3,7 +3,7 @@
 # Runs: manual (stops Jellyfin container for offline DB work when needed)
 set -euo pipefail
 # shellcheck source=stack-paths.sh
-source "$(dirname "$0")/../lib/stack-paths.sh"
+source "$(cd "$(dirname "$0")/../.." && pwd)/lib/stack-paths.sh"
 
 DB="$JELLYFIN_DB"
 CONFIG_ROOT="${JELLYFIN_CONFIG_ROOT}/root/default"

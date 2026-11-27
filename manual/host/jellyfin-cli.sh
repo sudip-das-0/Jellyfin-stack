@@ -2,7 +2,7 @@
 # Control the Jellyfin + *arr Docker stack (compose in /mnt/jellyfin/scripts).
 set -euo pipefail
 # shellcheck source=stack-paths.sh
-source "$(dirname "$0")/../lib/stack-paths.sh"
+source "$(cd "$(dirname "$0")/../.." && pwd)/lib/stack-paths.sh"
 cmd="${1:-help}"
 shift || true
 

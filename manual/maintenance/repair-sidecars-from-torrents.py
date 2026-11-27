@@ -16,7 +16,7 @@ import sys
 from pathlib import Path
 
 SCRIPT_DIR = Path(__file__).resolve().parent
-sys.path.insert(0, str(SCRIPT_DIR.parent / "lib"))
+sys.path.insert(0, str(SCRIPT_DIR.parent.parent / "lib"))
 
 from arr_common import MEDIA_ROOT, TORRENTS_ROOT  # noqa: E402
 import sidecar_release as sr  # noqa: E402

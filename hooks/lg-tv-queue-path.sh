@@ -22,7 +22,11 @@ RETRIES="${LG_DIR}/optimize.retries.tsv"
 
 mkdir -p "$LG_DIR"
 touch "$SKIPPED"
-grep -Fxq -- "$path" "$SKIPPED" 2>/dev/null && exit 0
+# New import / upgrade: do not block on an old permanent-skip (e.g. GiB/h cap was 0 when first seen).
+if grep -Fxq -- "$path" "$SKIPPED" 2>/dev/null; then
+  _drop_skipped_path() { awk -v p="$path" 'NF && $0 != p'; }
+  queue_filter "$SKIPPED" _drop_skipped_path || true
+fi
 queue_append_unique "$QUEUE" "$path" || exit 0
 queue_append_unique "$BASELINE" "$path" || true
 

@@ -73,8 +73,8 @@ host_layout() {
       printf 'ARR_CONFIG_ROOT=%s\nLG_TV_OPTIMIZE_ENABLED=0\n' "$ARR_CONFIG" >"$SCRIPTS_ROOT/.env"
     fi
   fi
-  install -m 755 "$HOST_DIR/jellyfin-cli.sh" "$USER_HOME/.local/bin/jellyfin"
-  install -m 755 "$HOST_DIR/jf.sh" "$USER_HOME/.local/bin/jf"
+  install -m 755 "$MANUAL_DIR/host/jellyfin-cli.sh" "$USER_HOME/.local/bin/jellyfin"
+  install -m 755 "$MANUAL_DIR/host/jf.sh" "$USER_HOME/.local/bin/jf"
   grep -q '.local/bin' "$USER_HOME/.bashrc" 2>/dev/null \
     || echo 'export PATH="$HOME/.local/bin:$PATH"' >>"$USER_HOME/.bashrc"
 }

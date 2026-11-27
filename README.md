@@ -28,7 +28,9 @@ On this PC, `http://127.0.0.1:<port>` works too.
 | `lib/` | Shared paths and helpers: `stack-paths.sh` (shell), `arr_common.py` (*arr/qBit/state JSON), `jellyfin_api.py` (Jellyfin REST + API key), `jellyfin_db_lib.py` (sqlite), `arr_notifications.py` |
 | `hooks/` | Sonarr/Radarr CustomScripts (mounted as `/data/scripts`); `hook-lib.sh` holds the flock queue helpers (`queue_append_unique`, `queue_drain`, `queue_filter`, …) shared with host scripts |
 | `maintenance/` | 30‑min download pipeline (dedupe, stall, import, cleanup) |
-| `lg-tv/` | LG WebOS remux/transcode queue on the SSD (`lg-tv-optimize-media.sh`, `lg-tv-queue-unoptimized.sh`) |
+| `lg-tv/` | LG WebOS remux/transcode queue on the SSD (automated worker chain) |
+| `manual/` | Operator scripts (defrag, retry downloads, Bazarr resync, …) — [manual/README.md](manual/README.md) |
+| `archive/` | Deprecated scripts — [archive/deprecated/README.md](archive/deprecated/README.md) |
 | `jellyfin/` | DB delete-guard, episode images, webhook listener |
 | `apply/` | One-shot policy (no-seed, LAPSE, VAAPI transcode, hook registration) |
 | `temp/` | Host-only extras (gitignored): show-specific policies, blocked titles |
@@ -40,8 +42,7 @@ On this PC, `http://127.0.0.1:<port>` works too.
 
 Start: `cd /mnt/jellyfin/scripts && docker compose up -d` or `systemctl --user start media-stack.service`.
 
-Re-wire *arr hooks after a stack reset: `./register-stack-hooks.sh`  
-Check wiring: `./stack-verify.sh`
+Re-wire: `./register-stack-hooks.sh` · Verify: `./stack-verify.sh` · Automation: [`docs/automation-manifest.md`](docs/automation-manifest.md) · Manual: [`manual/`](manual/)
 
 ## After a torrent finishes
 

@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # NetworkManager dispatcher: re-apply qBittorrent profile when Wi‑Fi comes up.
 # Install (once, root):
-#   sudo cp /mnt/jellyfin/scripts/hooks/qbit-network-profile-dispatcher.sh \
+#   sudo cp /mnt/jellyfin/scripts/manual/hooks/qbit-network-profile-dispatcher.sh \
 #     /etc/NetworkManager/dispatcher.d/99-qbit-network-profile
 #   sudo chmod 755 /etc/NetworkManager/dispatcher.d/99-qbit-network-profile
 

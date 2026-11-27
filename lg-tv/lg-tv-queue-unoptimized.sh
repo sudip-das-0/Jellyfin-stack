@@ -37,13 +37,23 @@ merge_tmp=$(mktemp)
 unskip_tmp=$(mktemp)
 touch "$LG_TV_SKIPPED" 2>/dev/null || true
 
-declare -A skipset=() queued=()
+declare -A skipset=() deadset=() queued=()
 while IFS= read -r path; do
   [[ -n "$path" ]] && skipset["$path"]=1
 done < "$LG_TV_SKIPPED"
+if [[ -f "$LG_TV_DEAD" ]]; then
+  while IFS= read -r line; do
+    [[ "$line" =~ gave\ up\ after\ [0-9]+\ attempts:\ (.+)$ ]] || continue
+    deadset["${BASH_REMATCH[1]}"]=1
+  done <"$LG_TV_DEAD"
+fi
 
 while IFS= read -r path; do
   [[ -n "$path" && -f "$path" ]] || continue
+  if [[ -n "${deadset[$path]:-}" ]]; then
+    skipped=$((skipped + 1))
+    continue
+  fi
   if [[ -n "${skipset[$path]:-}" ]]; then
   rc=0
     /usr/bin/python3 "${LIB_DIR}/lg_tv_storage.py" --needs-optimize "$path" >/dev/null 2>&1 || rc=$?

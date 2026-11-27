@@ -35,7 +35,7 @@ for app in sonarr radarr; do
 done
 
 if [[ "$skip_jf" == "0" && -x "${JF_SCRIPTS}/jellyfin-delete-guard.py" ]]; then
-  python3 "${JF_SCRIPTS}/jellyfin-delete-guard.py" --sanitize-all --purge-ghosts --ghost-limit 50 || true
+  python3 "${JF_SCRIPTS}/jellyfin-delete-guard.py" --sanitize-all --purge-ghosts --ghost-limit 50 --purge-empty-seasons || true
 fi
 
 log "done"

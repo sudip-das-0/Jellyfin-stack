@@ -54,7 +54,7 @@ UUID=0caa73f3-4f57-4549-8e6d-fbf323866d28 /mnt/jellyfin ext4 defaults,nofail,x-s
 If Files already shows two “jellyfin ssd” entries:
 
 ```bash
-sudo /mnt/jellyfin/scripts/host/fix-duplicate-nautilus-ssd.sh
+sudo /mnt/jellyfin/scripts/manual/host/fix-duplicate-nautilus-ssd.sh
 ```
 
 ---
@@ -201,7 +201,7 @@ Every **30 minutes**, `torrent-stall-recovery.timer` → `download-maintenance.s
 2. **`torrent-stall-recovery.py`** — only when exactly **one** torrent is active for that item (`STALL_SECONDS=43200`, **12 h**, active download slot only):
    - No **download** progress (`progress` + `downloaded` bytes unchanged) → grab **two** alternates; drop stalled job from qBit **without** deleting files.
    - One alternate healthy → remove other torrent jobs from qBit (files stay).
-   - Both alternates stall **12 h** → remove both from qBit (files stay), mark **failed**; run **`retry-failed-downloads.py`** when you want another search pass.
+   - Both alternates stall **12 h** → remove both from qBit (files stay), mark **failed**; run **`manual/maintenance/retry-failed-downloads.py`** when you want another search pass.
 
 **Sonarr/Radarr tuning (applied):**
 
@@ -297,9 +297,9 @@ After editing `encoding.xml`, restart Jellyfin: **`jellyfin restart`** (restarts
 
 ## Bazarr / subtitles (free-only online)
 
-**No paid APIs.** Bazarr providers: **NapiProjekt**, **subf2m**, **Animetosho**, **OpenSubtitles.com** (API key in `config.yaml`; also set **username + password** from the same OpenSubtitles account in Bazarr → Settings → Providers). After a Bazarr container recreate, run `/mnt/jellyfin/scripts/apply/bazarr-apply-opensubtitles-apikey.sh` or restart Bazarr (uses `custom-cont-init.d`). On import, `import-sidecar-subs.sh` copies torrent `Subs/`; LG optimize saves embedded subs to `.eng.srt` before remux.
+**No paid APIs.** Bazarr providers: **NapiProjekt**, **subf2m**, **Animetosho**, **OpenSubtitles.com** (API key in `config.yaml`; also set **username + password** from the same OpenSubtitles account in Bazarr → Settings → Providers). Set `OPENSUBTITLES_*` in gitignored `scripts/.env`, then run `/mnt/jellyfin/scripts/apply/apply-secrets-from-env.sh` (or `register-stack-hooks.sh`) after a Bazarr recreate. On import, `import-sidecar-subs.sh` copies torrent `Subs/`; LG optimize saves embedded subs to `.eng.srt` before remux.
 
-Language profile: **English** (`profileId: 1` in Bazarr `config.yaml` — use the numeric id, not the profile name, or Sonarr sync hits FK errors). Re-register hooks: `/mnt/jellyfin/scripts/register-stack-hooks.sh`. After FK/sync issues: `/mnt/jellyfin/scripts/apply/bazarr-resync-from-arr.sh`
+Language profile: **English** (`profileId: 1` in Bazarr `config.yaml` — use the numeric id, not the profile name, or Sonarr sync hits FK errors). Re-register hooks: `/mnt/jellyfin/scripts/register-stack-hooks.sh`. After FK/sync issues: `/mnt/jellyfin/scripts/manual/apply/bazarr-resync-from-arr.sh`
 
 ---
 

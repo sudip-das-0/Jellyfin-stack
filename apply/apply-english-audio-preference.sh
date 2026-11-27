@@ -22,8 +22,8 @@ SQL
 BAZ_KEY=$(read_bazarr_api_key)
 curl -sS -X POST -H "X-Api-Key: $BAZ_KEY" "${BAZARR_URL}/api/system/tasks?taskid=update_series" -o /dev/null
 curl -sS -X POST -H "X-Api-Key: $BAZ_KEY" "${BAZARR_URL}/api/system/tasks?taskid=update_movies" -o /dev/null
+"${APPLY_DIR}/apply-secrets-from-env.sh" || true
 docker restart bazarr >/dev/null 2>&1 || true
-sleep 10
-"${APPLY_DIR}/bazarr-apply-opensubtitles-apikey.sh" || true
+sleep 8
 docker restart jellyfin >/dev/null 2>&1 || true
 echo "Media language policy applied."

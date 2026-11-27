@@ -14,16 +14,26 @@ read_os_cred() {
   awk -v key="$1" '
     /^opensubtitlescom:/ { block=1; next }
     block && /^[a-z]/ { block=0 }
-    block && $1 == (key ":") { print $2; exit }
+    block && $1 == (key ":") {
+      gsub(/^'\''|'\''$/, "", $2)
+      print $2
+      exit
+    }
   ' "$CFG"
 }
 
-USER=$(read_os_cred username)
-PASS=$(read_os_cred password)
+USER="${OPENSUBTITLES_USERNAME:-}"
+PASS="${OPENSUBTITLES_PASSWORD:-}"
+if [[ -z "$USER" || -z "$PASS" ]]; then
+  USER=$(read_os_cred username)
+  PASS=$(read_os_cred password)
+fi
 [[ -n "$USER" && -n "$PASS" ]] || {
-  echo "Missing opensubtitlescom username/password in $CFG" >&2
+  echo "Missing OpenSubtitles creds (set OPENSUBTITLES_* in scripts/.env or opensubtitlescom in Bazarr config)" >&2
   exit 1
 }
+export JELLYFIN_OS_USER="$USER"
+export JELLYFIN_OS_PASS="$PASS"
 
 API_KEY=$(read_jellyfin_api_key)
 [[ -n "$API_KEY" ]] || {
@@ -54,18 +64,13 @@ if [[ "$installed" != True ]]; then
 fi
 
 echo "Configuring Open Subtitles credentials..."
-body=$(CFG="$CFG" python3 <<'PY'
-import json, os, re
-from pathlib import Path
-text = Path(os.environ["CFG"]).read_text(encoding="utf-8")
-block = re.search(r"^opensubtitlescom:\n(.*?)(?=^\w|\Z)", text, re.M | re.S)
-vals = {}
-if block:
-    for line in block.group(1).splitlines():
-        if ":" in line:
-            k, v = line.split(":", 1)
-            vals[k.strip()] = v.strip()
-print(json.dumps({"Username": vals.get("username", ""), "Password": vals.get("password", ""), "CredentialsInvalid": False}))
+body=$(python3 <<PY
+import json, os
+print(json.dumps({
+    "Username": os.environ.get("JELLYFIN_OS_USER", ""),
+    "Password": os.environ.get("JELLYFIN_OS_PASS", ""),
+    "CredentialsInvalid": False,
+}))
 PY
 )
 curl -sS -X POST "${auth[@]}" -H "Content-Type: application/json" \

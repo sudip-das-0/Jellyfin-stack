@@ -65,7 +65,7 @@ Runs immediately after dedupe in `download-maintenance.sh`.
 |------|------|
 | 1 | If that torrent has **no download progress for 12 hours while it holds an active download slot** (downloading / metaDL / forcedDL / stalledDL / checkingDL — i.e. one of qBit’s max-active downloads, not **queued** waiting for a slot), Sonarr/Radarr search for **two** alternate releases (highest **seeders** first). The stalled torrent is **removed from qBittorrent only** (`deleteFiles=false` — partial files stay under `/mnt/jellyfin/torrents`). |
 | 2 | While two alternates are active: if **one** is healthy (downloading / progressing), **remove the other torrent jobs from qBit** (files stay) and keep the winner. |
-| 3 | If **both** alternates have no download progress for **12 hours in active slots**, remove both from qBit (files stay), **blocklist** the grabs, and mark the queue item **failed** (`skipRedownload` on that queue row). Re-search later with **`retry-failed-downloads.py`** (clears blocklist) or missing-library timers — not an instant automatic redownload loop. |
+| 3 | If **both** alternates have no download progress for **12 hours in active slots**, remove both from qBit (files stay), **blocklist** the grabs, and mark the queue item **failed** (`skipRedownload` on that queue row). Re-search later with **`manual/maintenance/retry-failed-downloads.py`** (clears blocklist) or missing-library timers — not an instant automatic redownload loop. |
 
 **Does not run** if more than one torrent is still attached to the same episode/movie (dedupe must run first).
 
@@ -105,7 +105,7 @@ Runs immediately after dedupe in `download-maintenance.sh`.
 | Retries | Re-queue at **front** on failure. Default **`LG_TV_OPTIMIZE_MAX_RETRIES=4`**: **3** HW-only AV1 attempts (`LG_TV_AV1_HW_ATTEMPTS=3`), then one run may use **`libx264`**; then **dead-letter** if still failing. |
 | Replace | `lg-tv-optimize-media.sh` HEVC→H.264 / AV1→H.264: **VAAPI → QSV → libx264 (CPU, AV1 only after HW retries)**; then **replaces** the original only if output passes **duration + 8s video decode** checks. |
 | Blu-ray REMUX | **In-library by default** (same queue as everything else): HEVC/AV1 → H.264 transcode when needed; H.264 REMUX → stereo AAC remux. Set **`LG_TV_SKIP_REMUX=1`** in `.env` only if you want to keep masters untouched. |
-| Legacy skip list | Paths on **`optimize.skipped`** are not re-queued until you run **`lg-tv-requeue-skipped.sh`** (e.g. after turning skip flags off). |
+| Legacy skip list | Paths on **`optimize.skipped`** are not re-queued until you run **`manual/lg-tv/lg-tv-requeue-skipped.sh`** (e.g. after turning skip flags off). |
 | Failures | Failed jobs are **re-queued** (up to 3×). **4K/UHD** allowed (`LG_TV_MAX_HEIGHT=0`). Queue leftover files: `lg-tv-queue-unoptimized.sh`. |
 
 **Timers / services (user systemd, `linger` on):**
@@ -127,7 +127,7 @@ Runs immediately after dedupe in `download-maintenance.sh`.
 **Dead letter (failed 3×):** `/mnt/jellyfin/logs/lg-tv/optimize.deadletter.log`  
 **Retry counts:** `/mnt/jellyfin/logs/lg-tv/optimize.retries.tsv`
 
-**Subtitles (server default):** User **Dimpu** → subtitles **Always on** (English). Order: (1) on import, copy the release `.srt` whose **SxxExx** matches the episode, (2) extract embedded subs to `.eng.srt` before LG TV remux, (3) **Bazarr** (OpenSubtitles.com) on webhooks + 6 h wanted search, (4) **LAPSE** plugin autosyncs sidecar timing (Dashboard → LAPSE; new items auto-sync). Jellyfin plays external `.eng.srt`; the **Open Subtitles** plugin enables manual “Search subtitles” in the player.
+**Subtitles (server default):** User **Dimpu** → subtitles **Always on** (English). Order: (1) on import, copy the release `.srt` whose **SxxExx** matches the episode, (2) extract embedded subs to `.eng.srt` before LG TV remux, (3) **Bazarr** (OpenSubtitles.com) on webhooks + 6 h wanted search, (4) **LAPSE** aligns each new sidecar (Jellyfin refresh → `POST /Lapse/Sync` → refresh) from Bazarr post-processing, the import hook queue, or `download-movie-subs-yify.py`. Jellyfin plays external `.eng.srt`; the **Open Subtitles** plugin enables manual “Search subtitles” in the player.
 
 **LG TV app:** Playback → maximum streaming bitrate **Maximum**; enable **Subtitles** (English) if the client does not pick up the server default.
 

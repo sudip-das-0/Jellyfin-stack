@@ -19,6 +19,7 @@ from jellyfin_db_lib import (  # noqa: E402
     media_library_mount_healthy,
     prepare_items_for_delete,
     purge_delete_ghosts,
+    purge_empty_seasons,
     sanitize_userdata,
 )
 
@@ -55,6 +56,11 @@ def main() -> int:
         help="Drop movie/episode rows whose file is missing on disk",
     )
     parser.add_argument(
+        "--purge-empty-seasons",
+        action="store_true",
+        help="Drop season rows with zero episodes (stuck after episode deletes)",
+    )
+    parser.add_argument(
         "--ghost-limit",
         type=int,
         default=100,
@@ -73,6 +79,7 @@ def main() -> int:
             args.item_id,
             args.path,
             args.purge_ghosts,
+            args.purge_empty_seasons,
             args.prepare,
         ]
     ):
@@ -116,6 +123,11 @@ def main() -> int:
                 n = purge_delete_ghosts(conn, limit=args.ghost_limit)
                 if n:
                     log(f"purge-ghosts: removed {n} movie/episode row(s) with missing files")
+
+        if args.purge_empty_seasons:
+            n = purge_empty_seasons(conn)
+            if n:
+                log(f"purge-empty-seasons: removed {n} season row(s) with no episodes")
     finally:
         conn.close()
     return 0

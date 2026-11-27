@@ -7,7 +7,7 @@ import sys
 import urllib.error
 from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "lib"))
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "lib"))
 from arr_common import (
     RADARR_CONFIG,
     RADARR_URL,

@@ -28,7 +28,7 @@ apply_existing_library() {
   /usr/bin/python3 "${MAINT_DIR}/normalize-subtitle-sidecars.py"
 
   echo "Repairing sidecars from torrent release folders (episode-matched)..."
-  /usr/bin/python3 "${MAINT_DIR}/repair-sidecars-from-torrents.py" || true
+  /usr/bin/python3 "${MANUAL_MAINT_DIR}/repair-sidecars-from-torrents.py" || true
 
   echo "Bazarr: assign English profile + search missing subs on disk..."
   "$DIR/apply-bazarr-subtitle-defaults.sh"

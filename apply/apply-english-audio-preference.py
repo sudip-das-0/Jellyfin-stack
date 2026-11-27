@@ -22,6 +22,7 @@ from arr_common import (  # noqa: E402
     load_media_lang_policy,
     read_api_key,
 )
+from stack_env import sync_opensubtitles_to_bazarr_config  # noqa: E402
 
 
 def apply_bazarr_subtitle_profile(mlp) -> None:
@@ -38,11 +39,26 @@ def apply_bazarr_subtitle_profile(mlp) -> None:
         }
         for i, c in enumerate(mlp.BAZARR_SUBTITLE_LANGS)
     ]
+    items_json = json.dumps(items)
+    cutoff = len(items)
     with closing(sqlite3.connect(BAZARR_DB, timeout=30)) as conn:
-        conn.execute(
-            "UPDATE table_languages_profiles SET name=?, items=? WHERE profileId=1",
-            ("English subtitles", json.dumps(items)),
-        )
+        row = conn.execute(
+            'SELECT 1 FROM table_languages_profiles WHERE "profileId"=1'
+        ).fetchone()
+        if row:
+            conn.execute(
+                'UPDATE table_languages_profiles SET name=?, items=?, cutoff=? WHERE "profileId"=1',
+                ("English subtitles", items_json, cutoff),
+            )
+        else:
+            conn.execute(
+                'INSERT INTO table_languages_profiles '
+                '("profileId", cutoff, "originalFormat", items, name, "mustContain", '
+                '"mustNotContain", tag) VALUES (1, ?, 0, ?, ?, NULL, NULL, NULL)',
+                (cutoff, items_json, "English subtitles"),
+            )
+        conn.execute("UPDATE table_movies SET profileId=1 WHERE profileId IS NULL")
+        conn.execute("UPDATE table_shows SET profileId=1 WHERE profileId IS NULL")
         conn.commit()
     print("Bazarr subtitle profile:", list(mlp.BAZARR_SUBTITLE_LANGS))
     print("Audio allow-list (grabs/remux):", list(mlp.JELLYFIN_AUDIO_LANGS))
@@ -111,16 +127,57 @@ def apply_bazarr_defaults() -> None:
     text = cfg.read_text(encoding="utf-8")
     replacements = {
         r"^  serie_default_profile: .*$": "  serie_default_profile: 1",
+        r"^  serie_default_enabled: .*$": "  serie_default_enabled: true",
         r"^  movie_default_profile: .*$": "  movie_default_profile: 1",
+        r"^  movie_default_enabled: .*$": "  movie_default_enabled: true",
         r"^  single_language: .*$": "  single_language: true",
         r"^  use_embedded_subs: .*$": "  use_embedded_subs: false",
     }
     for pattern, repl in replacements.items():
         text = re.sub(pattern, repl, text, count=1, flags=re.M)
+    providers = (
+        "  enabled_providers:\n"
+        "  - napiprojekt\n"
+        "  - subf2m\n"
+        "  - opensubtitlescom\n"
+    )
+    text = re.sub(
+        r"  enabled_providers:\n(?:  - .+\n)+",
+        providers,
+        text,
+        count=1,
+        flags=re.M,
+    )
+    if "subf2m:" in text:
+        text = re.sub(
+            r"^(subf2m:\n(?:  .+\n)+)",
+            lambda m: re.sub(
+                r"^  user_agent: .*$",
+                "  user_agent: Mozilla/5.0 (compatible; jellyfin-stack/1.0)",
+                m.group(1),
+                count=1,
+                flags=re.M,
+            ),
+            text,
+            count=1,
+            flags=re.M,
+        )
+    text = re.sub(r"^  use_postprocessing: .*$", "  use_postprocessing: true", text, flags=re.M)
+    lapse_queue_cmd = (
+        "sh -c 'p=\"{{episode}}\"; test -n \"$p\" || p=\"{{path}}\"; "
+        "test -n \"$p\" && echo \"$p\" >> /data/logs/stall-recovery/lapse-sync-after-sub.queue'"
+    )
+    text = re.sub(
+        r"^  postprocessing_cmd: .*$",
+        f"  postprocessing_cmd: {lapse_queue_cmd}",
+        text,
+        flags=re.M,
+    )
     cfg.write_text(text, encoding="utf-8")
     print(
         "Bazarr defaults: profileId=1 (English subtitles), "
-        "single_language=true, use_embedded_subs=false"
+        "default profiles enabled for new *arr imports, "
+        "opensubtitlescom provider enabled"
     )
 
 
@@ -130,6 +187,8 @@ def main() -> int:
     apply_arr_release_profiles()
     apply_jellyfin_library_options(mlp)
     apply_bazarr_defaults()
+    if BAZARR_CONFIG.is_file():
+        sync_opensubtitles_to_bazarr_config(BAZARR_CONFIG)
     return 0
 
 

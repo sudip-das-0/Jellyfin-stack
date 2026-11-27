@@ -4,7 +4,7 @@
 set -euo pipefail
 DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 # shellcheck source=stack-paths.sh
-source "${DIR}/../lib/stack-paths.sh"
+source "${DIR}/../../lib/stack-paths.sh"
 ENC="${JELLYFIN_CONFIG_ROOT}/config/encoding.xml"
 USER_UNIT="${XDG_CONFIG_HOME:-$HOME/.config}/systemd/user/lg-tv-optimize.service"
 REPO_UNIT="$DIR/../systemd/user/lg-tv-optimize.service"

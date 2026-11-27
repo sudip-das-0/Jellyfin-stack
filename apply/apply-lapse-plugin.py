@@ -14,6 +14,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "lib"))
 from arr_common import BAZARR_CONFIG, JELLYFIN_CONFIG_ROOT  # noqa: E402
+from stack_env import opensubtitles_from_env  # noqa: E402
 from jellyfin_api import jellyfin_json, wait_ready  # noqa: E402
 
 PLUGIN_GUID = "486090e1-ca92-46e1-8549-9f6bb914a1d0"
@@ -109,8 +110,10 @@ def wait_plugin(seconds: int = 60) -> bool:
 
 
 def os_credentials() -> tuple[str, str]:
+    user, password, _ = opensubtitles_from_env()
+    if user and password:
+        return user, password
     text = Path(BAZARR_CONFIG).read_text(encoding="utf-8")
-    user = password = ""
     in_block = False
     for line in text.splitlines():
         if line.startswith("opensubtitlescom:"):
@@ -264,9 +267,26 @@ def sync_named_series(name: str) -> None:
 
 
 def main() -> int:
+    import argparse
+
+    parser = argparse.ArgumentParser()
+    parser.add_argument(
+        "--settings-only",
+        action="store_true",
+        help="Post LAPSE automation settings (arr webhook, output mode) only",
+    )
+    args = parser.parse_args()
+    wait_jellyfin()
+    if not wait_plugin(60):
+        print("LAPSE plugin still not loaded; check jellyfin logs", file=sys.stderr)
+        return 1
+    if args.settings_only:
+        configure_settings()
+        enable_libraries()
+        print("LAPSE automation settings applied")
+        return 0
     ensure_plugin_files()
     xml_changed = ensure_repo_xml()
-    wait_jellyfin()
     if xml_changed or not plugin_loaded():
         print("Restarting Jellyfin to load LAPSE...")
         docker_restart_jellyfin()

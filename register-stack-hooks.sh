@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
 # Register live Sonarr/Radarr/Jellyfin connections after a stack reset.
+# Automated apply scripts only; manual/operator tools: docs/automation-manifest.md
 set -euo pipefail
 DIR=$(dirname "$(readlink -f "$0")")
 # shellcheck source=lib/stack-paths.sh
@@ -20,8 +21,7 @@ chmod +x \
 /usr/bin/python3 "${LIB_DIR}/register_arr_notifications.py" unmonitor
 "$APPLY/apply-jellyfin-ui-delete-sync.sh" || true
 /usr/bin/python3 "${LIB_DIR}/register_bazarr_webhooks.py"
-"$APPLY/bazarr-apply-opensubtitles-apikey.sh" || true
-"$APPLY/apply-jellyfin-opensubtitles.sh" || true
+"$APPLY/apply-secrets-from-env.sh" || true
 "$APPLY/apply-media-language-policy.sh" --settings-only
 "$APPLY/apply-tv-series-playback.sh"
 /usr/bin/python3 "$APPLY/apply-lapse-plugin.py" || true

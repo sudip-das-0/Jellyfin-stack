@@ -57,8 +57,10 @@ on_failure() {
   n=$(( $(retry_count "$path") + 1 ))
   set_retry_count "$path" "$n"
   if [[ "$n" -ge "$MAX_RETRIES" ]]; then
-    echo "$(date -Iseconds) gave up after ${n} attempts: $path" >>"$DEAD"
-    log "gave up after ${n} failed attempt(s): $path (see $DEAD)"
+    if [[ "$n" -eq "$MAX_RETRIES" ]]; then
+      echo "$(date -Iseconds) gave up after ${n} attempts: $path" >>"$DEAD"
+    fi
+    log "gave up after ${n} failed attempt(s): $path (see $DEAD; excluded from library rescan)"
     return 0
   fi
   queue_push_front "$QUEUE" "$path"

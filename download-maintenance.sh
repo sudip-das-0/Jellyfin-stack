@@ -63,6 +63,8 @@ maint_run jellyfin-delete-guard-sanitize 60 \
   /usr/bin/python3 "${JF_SCRIPTS}/jellyfin-delete-guard.py" --sanitize-all
 maint_run jellyfin-delete-guard-ghosts 120 \
   /usr/bin/python3 "${JF_SCRIPTS}/jellyfin-delete-guard.py" --purge-ghosts --ghost-limit 50
+maint_run jellyfin-delete-guard-empty-seasons 60 \
+  /usr/bin/python3 "${JF_SCRIPTS}/jellyfin-delete-guard.py" --purge-empty-seasons
 maint_run sync-manual-deletes 180 \
   /usr/bin/python3 "${MAINT_DIR}/sync-manual-deletes.py"
 maint_run unmonitor-on-import 60 \
@@ -93,6 +95,10 @@ maint_run jellyfin-episode-images 300 \
   /usr/bin/python3 "${JF_SCRIPTS}/jellyfin-refresh-episode-images.py" --all-missing --limit-series 10
 maint_run jellyfin-episode-image-queue 120 \
   "${JF_SCRIPTS}/jellyfin-process-episode-image-refresh.sh" || true
+maint_run movie-subtitle-queue 300 \
+  "${MAINT_DIR}/process-movie-subtitle-queue.sh" || true
+maint_run lapse-sync-after-sub 600 \
+  "${MAINT_DIR}/process-lapse-sync-queue.sh" || true
 if ! timeout 300 /usr/bin/python3 "${MAINT_DIR}/series-season-completeness.py"; then
   /usr/bin/python3 "${MAINT_DIR}/sonarr-prune-command-queue.py" || true
   timeout 120 /usr/bin/python3 "${MAINT_DIR}/sonarr-search-incomplete-seasons.py" || true

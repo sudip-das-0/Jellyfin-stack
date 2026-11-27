@@ -17,13 +17,30 @@ from pathlib import Path
 from zoneinfo import ZoneInfo
 
 TZ = ZoneInfo("Asia/Kolkata")
-CONFIG_ROOT = Path(os.environ.get("CONFIG_ROOT", os.path.expanduser("~/arr")))
 SCRIPTS_ROOT = Path(os.environ.get("SCRIPTS_ROOT", str(Path(__file__).resolve().parent.parent)))
 LIB_DIR = SCRIPTS_ROOT / "lib"
+from stack_env import load_stack_env_file  # noqa: E402
+
+load_stack_env_file(SCRIPTS_ROOT / ".env")
 HOOKS_DIR = SCRIPTS_ROOT / "hooks"
 HOST_DIR = SCRIPTS_ROOT / "host"
 TEMP_DIR = SCRIPTS_ROOT / "temp"
-ARR_ROOT = CONFIG_ROOT  # *arr Docker config on internal NVMe (not in git)
+_arr_cfg_root = os.environ.get("ARR_CONFIG_ROOT", "").strip()
+if _arr_cfg_root:
+    _arr_cfg = Path(_arr_cfg_root)
+    ARR_ROOT = _arr_cfg.parent
+    CONFIG_ROOT = ARR_ROOT
+    SONARR_CONFIG = _arr_cfg / "sonarr/config.xml"
+    RADARR_CONFIG = _arr_cfg / "radarr/config.xml"
+    BAZARR_CONFIG = _arr_cfg / "bazarr/config/config.yaml"
+    BAZARR_DB = _arr_cfg / "bazarr/db/bazarr.db"
+else:
+    CONFIG_ROOT = Path(os.environ.get("CONFIG_ROOT", os.path.expanduser("~/arr")))
+    ARR_ROOT = CONFIG_ROOT
+    SONARR_CONFIG = ARR_ROOT / "config/sonarr/config.xml"
+    RADARR_CONFIG = ARR_ROOT / "config/radarr/config.xml"
+    BAZARR_CONFIG = ARR_ROOT / "config/bazarr/config/config.yaml"
+    BAZARR_DB = ARR_ROOT / "config/bazarr/db/bazarr.db"
 JELLYFIN_MNT = Path(os.environ.get("JELLYFIN_MNT", "/mnt/jellyfin"))
 JELLYFIN_UUID = os.environ.get("JELLYFIN_UUID", "0caa73f3-4f57-4549-8e6d-fbf323866d28")
 JELLYFIN_MARKER = JELLYFIN_MNT / ".jellyfin-external-drive"
@@ -43,10 +60,6 @@ LG_TV_DIR = LOG_ROOT / "lg-tv"
 QBIT_ACTIVE_DOWNLOAD_STATES = frozenset(
     {"downloading", "metaDL", "forcedDL", "stalledDL", "checkingDL"}
 )
-SONARR_CONFIG = ARR_ROOT / "config/sonarr/config.xml"
-RADARR_CONFIG = ARR_ROOT / "config/radarr/config.xml"
-BAZARR_CONFIG = ARR_ROOT / "config/bazarr/config/config.yaml"
-BAZARR_DB = ARR_ROOT / "config/bazarr/db/bazarr.db"
 SONARR_URL = os.environ.get("SONARR_URL", "http://127.0.0.1:8989")
 RADARR_URL = os.environ.get("RADARR_URL", "http://127.0.0.1:7878")
 QBIT_URL = os.environ.get("QBIT_URL", "http://127.0.0.1:8080")
@@ -57,9 +70,9 @@ VIDEO_EXTENSIONS = frozenset({".mkv", ".mp4", ".m4v", ".avi", ".wmv", ".ts", ".m
 # Largest HTTP body we parse (a full Sonarr library listing is a few MiB).
 MAX_RESPONSE_BYTES = 64 * 1024 * 1024
 
-# qBittorrent WebUI credentials; override via QBIT_USER / QBIT_PASS in the stack .env.
-QBIT_USER_DEFAULT = "Dimpu"
-QBIT_PASS_DEFAULT = "adminadmin"
+# qBittorrent WebUI credentials (set in gitignored scripts/.env — see .env.example).
+QBIT_USER_DEFAULT = os.environ.get("QBIT_USER", "Dimpu")
+QBIT_PASS_DEFAULT = os.environ.get("QBIT_PASS", "adminadmin")
 
 _MEDIA_LANG_POLICY = None
 
@@ -91,10 +104,17 @@ def read_api_key(path: Path | None = None) -> str:
 
 def read_bazarr_api_key() -> str:
     text = BAZARR_CONFIG.read_text(encoding="utf-8")
+    in_auth = False
     for line in text.splitlines():
-        if line.strip().startswith("apikey:"):
-            return line.split(":", 1)[1].strip()
-    raise RuntimeError(f"No apikey in {BAZARR_CONFIG}")
+        if line.startswith("auth:"):
+            in_auth = True
+            continue
+        if in_auth:
+            if line and not line[0].isspace():
+                break
+            if line.strip().startswith("apikey:"):
+                return line.split(":", 1)[1].strip()
+    raise RuntimeError(f"No auth.apikey in {BAZARR_CONFIG}")
 
 
 def _read_json(resp, *, empty: object) -> object:

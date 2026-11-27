@@ -9,6 +9,15 @@ event="${sonarr_eventtype:-${radarr_eventtype:-}}"
 
 dir="$(dirname "${BASH_SOURCE[0]}")"
 "$dir/import-sidecar-subs.sh"
+
+movie="${radarr_moviefile_path:-}"
+if [[ -n "$movie" ]] && hook_is_video_path "$movie"; then
+  stem="${movie%.*}"
+  sidecar="${stem}.eng.srt"
+  if [[ ! -f "$sidecar" ]]; then
+    queue_append_unique "$(hook_log_root)/stall-recovery/movie-subtitle-download.queue" "$movie" || true
+  fi
+fi
 # Subtitle sidecar normalization runs on the host in lg-tv-optimize-media.sh (*arr images have no Python).
 "$dir/lg-tv-queue-path.sh"
 

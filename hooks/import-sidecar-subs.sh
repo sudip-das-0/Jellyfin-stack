@@ -86,6 +86,9 @@ pick_from_dir() {
   done
   [[ -n "$best_file" ]] || return 1
   cp -f "$best_file" "$sidecar"
+  if hook_is_video_path "$dest"; then
+    queue_append_unique "$(hook_log_root)/stall-recovery/lapse-sync-after-sub.queue" "$dest" || true
+  fi
 }
 
 for folder in \

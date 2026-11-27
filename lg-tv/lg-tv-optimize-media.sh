@@ -775,7 +775,13 @@ if ! docker exec jellyfin test -s "$tmp_cin"; then
   exit 1
 fi
 
-docker cp "jellyfin:$tmp_cin" "$tmp_host"
+out_size=$(docker exec jellyfin stat -c%s "$tmp_cin" 2>/dev/null || echo 0)
+rm -f "$tmp_host"
+if [[ "$out_size" -gt 0 ]] && fallocate -l "$out_size" "$tmp_host" 2>/dev/null; then
+  docker exec jellyfin cat "$tmp_cin" >"$tmp_host"
+else
+  docker cp "jellyfin:$tmp_cin" "$tmp_host"
+fi
 docker exec jellyfin rm -f "$tmp_cin"
 final_path="$src"
 case "$src" in
@@ -784,6 +790,11 @@ case "$src" in
     ;;
 esac
 mv -f "$tmp_host" "$final_path"
+if [[ "${LG_TV_TIGHTEN_EXTENTS:-0}" == 1 ]]; then
+  # shellcheck source=../manual/lib/lg_tv_extents.sh
+  source "${MANUAL_LIB_DIR}/lg_tv_extents.sh"
+  lg_tv_tighten_extents "$final_path" || true
+fi
 if [[ "$final_path" != "$src" ]]; then
   log "replaced container: $src -> $final_path"
   rm -f "$src"
@@ -802,5 +813,10 @@ else
 fi
 
 "${LGTV_SCRIPTS}/lg-tv-purge-queue-path.sh" "$src" 2>/dev/null || true
+need_rc=2
+/usr/bin/python3 "${LIB_DIR}/lg_tv_storage.py" --needs-optimize "$src" >/dev/null 2>&1 || need_rc=$?
+if [[ "$need_rc" -eq 1 ]]; then
+  mark_permanent_skip
+fi
 "${JF_SCRIPTS}/jellyfin-queue-episode-image-refresh.sh" "$src" 2>/dev/null || true
 remove_torrent_originals "$SOURCE_INODE" "$src" "$SOURCE_SIZE"

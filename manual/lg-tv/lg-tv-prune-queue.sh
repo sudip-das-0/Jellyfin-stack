@@ -2,7 +2,7 @@
 # Drop queue entries that no longer need optimize (ffprobe), and remove .lgopt.tmp junk lines.
 set -euo pipefail
 # shellcheck source=../lib/stack-paths.sh
-source "$(dirname "$0")/../lib/stack-paths.sh"
+source "$(cd "$(dirname "$0")/../.." && pwd)/lib/stack-paths.sh"
 
 DRY=0
 [[ "${1:-}" == "--dry-run" ]] && DRY=1

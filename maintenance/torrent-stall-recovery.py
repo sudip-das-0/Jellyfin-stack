@@ -8,7 +8,7 @@ Rules:
   2. Among the two alternates, if exactly one is healthy (progressing), remove the other
      torrent jobs from qBit only (files stay on disk).
   3. If both alternates stall for STALL_SECONDS in active slots, remove both from qBit
-     (files stay), blocklist, mark failed — use retry-failed-downloads.py to re-search later.
+     (files stay), blocklist, mark failed — use manual/maintenance/retry-failed-downloads.py to re-search later.
 
 Stall clock uses qBit progress + downloaded bytes (not upload speed). STALL_SECONDS is set
 on torrent-stall-recovery.service (43200 = 12 h).

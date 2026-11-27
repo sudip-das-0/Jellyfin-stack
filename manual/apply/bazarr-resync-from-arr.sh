@@ -3,7 +3,7 @@
 # Runs: manual
 set -euo pipefail
 # shellcheck source=stack-paths.sh
-source "$(dirname "$0")/../lib/stack-paths.sh"
+source "$(cd "$(dirname "$0")/../.." && pwd)/lib/stack-paths.sh"
 
 DIR=$(dirname "$(readlink -f "$0")")
 BAZ_DB="$BAZARR_DB"
@@ -39,7 +39,7 @@ for _ in $(seq 1 45); do
   sleep 2
 done
 
-"$DIR/bazarr-apply-opensubtitles-apikey.sh" || true
+"$DIR/apply-secrets-from-env.sh" || true
 
 baz() { curl -sS -H "X-Api-Key: $BAZ_KEY" "$@"; }
 
@@ -48,6 +48,6 @@ baz -X POST "$BASE/system/tasks?taskid=update_series" -o /dev/null -w "update_se
 baz -X POST "$BASE/system/tasks?taskid=update_movies" -o /dev/null -w "update_movies: %{http_code}\n"
 sleep 15
 
-"$DIR/apply-bazarr-subtitle-defaults.sh"
+"${APPLY_DIR}/apply-bazarr-subtitle-defaults.sh"
 
 echo "Bazarr resync complete."

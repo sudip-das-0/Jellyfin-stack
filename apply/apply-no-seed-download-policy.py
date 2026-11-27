@@ -53,8 +53,8 @@ def patch_qbit_no_seed() -> None:
         "max_seeding_time": 1,
         "max_inactive_seeding_time_enabled": True,
         "max_inactive_seeding_time": 1,
-        # Lower USB SSD write pressure (was apply-qbit-download-safety.sh).
-        "preallocate_all": False,
+        # SSD library disk: preallocate gives contiguous .mkv (fewer ext4 extents than piece-by-piece).
+        "preallocate_all": True,
         "disk_cache": 64,
         "disk_cache_ttl": 30,
     }

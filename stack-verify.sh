@@ -98,7 +98,7 @@ d=json.load(sys.stdin).get('data',{})
 ok=d.get('sonarr_version') not in (None,'unknown','') and d.get('radarr_version') not in (None,'unknown','')
 print('ok' if ok else 'bad')
 sys.exit(0 if ok else 1)
-" &>/dev/null && ok "Bazarr sees Sonarr/Radarr versions" || warn "Bazarr Sonarr/Radarr connection broken (run bazarr-resync-from-arr.sh after fixing network)"
+" &>/dev/null && ok "Bazarr sees Sonarr/Radarr versions" || warn "Bazarr Sonarr/Radarr connection broken (run manual/apply/bazarr-resync-from-arr.sh after fixing network)"
 
 echo "=== Jellyfin Open Subtitles plugin ==="
 JF_KEY=$(read_jellyfin_api_key)

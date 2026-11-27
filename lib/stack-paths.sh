@@ -24,6 +24,10 @@ LIB_DIR="${SCRIPTS_ROOT}/lib"
 APPLY_DIR="${SCRIPTS_ROOT}/apply"
 LGTV_SCRIPTS="${SCRIPTS_ROOT}/lg-tv"
 MAINT_DIR="${SCRIPTS_ROOT}/maintenance"
+MANUAL_DIR="${SCRIPTS_ROOT}/manual"
+MANUAL_LIB_DIR="${MANUAL_DIR}/lib"
+MANUAL_MAINT_DIR="${MANUAL_DIR}/maintenance"
+ARCHIVE_DIR="${SCRIPTS_ROOT}/archive"
 HOST_DIR="${SCRIPTS_ROOT}/host"
 JF_SCRIPTS="${SCRIPTS_ROOT}/jellyfin"
 HOOKS_DIR="${SCRIPTS_ROOT}/hooks"
@@ -64,7 +68,12 @@ read_jellyfin_api_key() {
 }
 
 read_bazarr_api_key() {
-  grep -A2 '^auth:' "${BAZARR_CONFIG:?}" | grep apikey | awk '{print $2}'
+  awk '/^auth:/{a=1;next} a && /^[a-z]/ {exit} a && /^  apikey:/{print $2; exit}' "${BAZARR_CONFIG:?}"
+}
+
+read_opensubtitles_api_key_from_cfg() {
+  awk '/^opensubtitlescom:/{b=1;next} b && /^[a-z]/ {exit} b && /^  api_key:/{print $2; exit}' "${BAZARR_CONFIG:?}" \
+    | tr -d "'\""
 }
 LG_TV_QUEUE="${LG_TV_DIR}/optimize.queue"
 LG_TV_LOCK="${LG_TV_DIR}/optimize.lock"

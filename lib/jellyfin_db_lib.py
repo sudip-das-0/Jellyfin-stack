@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Jellyfin SQLite helpers: safe purge of movies/episodes and UserData sanitization.
 
-Used by jellyfin-delete-guard.py, jellyfin-delete-webhook.py, jellyfin-db-trim.sh.
+Used by jellyfin-delete-guard.py, jellyfin-delete-webhook.py, manual/jellyfin/jellyfin-db-trim.sh.
 """
 from __future__ import annotations
 
@@ -328,6 +328,37 @@ def purge_delete_ghosts(conn: sqlite3.Connection, *, limit: int = 100) -> int:
         unknown_path_missing=False,
     )
     return _purge_missing_baseitems(conn, missing)
+
+
+def collect_empty_season_ids(conn: sqlite3.Connection, *, limit: int | None = None) -> list[str]:
+    """Season rows with no episodes (UI delete of episodes often leaves these behind)."""
+    rows = conn.execute(
+        """SELECT se.Id, se.SeriesName, se.Name
+           FROM BaseItems se
+           WHERE se.Type LIKE '%Season%'
+             AND NOT EXISTS (
+               SELECT 1 FROM BaseItems e
+               WHERE e.Type LIKE '%Episode%'
+                 AND (e.ParentId = se.Id OR e.SeasonId = se.Id)
+             )
+           ORDER BY se.SeriesName, se.ParentIndexNumber"""
+    ).fetchall()
+    ids = [r[0] for r in rows]
+    if limit is not None:
+        ids = ids[:limit]
+    return ids
+
+
+def purge_empty_seasons(conn: sqlite3.Connection, *, limit: int = 50) -> int:
+    """Drop season metadata that has zero episodes (un-deletable seasons in the UI)."""
+    season_ids = collect_empty_season_ids(conn, limit=limit)
+    if not season_ids:
+        return 0
+    for iid in season_ids:
+        sanitize_userdata(conn, item_id=iid)
+    purge_baseitems(conn, season_ids)
+    prune_orphan_foreign_keys(conn)
+    return len(season_ids)
 
 
 def prune_orphan_foreign_keys(conn: sqlite3.Connection) -> int:

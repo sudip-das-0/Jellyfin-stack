@@ -1,0 +1,84 @@
+# Automation manifest
+
+Single map of **what runs automatically** vs **manual/archive**. Live repo: `/mnt/jellyfin/scripts`.
+
+## User systemd
+
+| Unit | Schedule / mode | Entry script |
+|------|-----------------|--------------|
+| `media-stack.service` | boot | `host/ensure-jellyfin-media-mount.sh` → `docker compose up` |
+| `jellyfin-drive-guard.timer` | periodic | `host/jellyfin-drive-guard.sh` → may call `host/recover-jellyfin-drive.sh` |
+| `torrent-stall-recovery.timer` | 30 min | `download-maintenance.sh` |
+| `queue-missing-downloads.timer` | 24 h | `maintenance/queue-missing-downloads.py` |
+| `torrent-library-dedupe.timer` | 24 h | `maintenance/cleanup-torrent-library-orphans.py` |
+| `download-activity-log.timer` | 15 min | `maintenance/download-activity-log.sh` |
+| `qbit-network-profile.timer` | 2 min | `apply/apply-qbit-network-profile.py` |
+| `lg-tv-optimize.service` | always on | `lg-tv/lg-tv-optimize-daemon.sh` |
+| `lg-tv-new-media-watch.service` | always on | `lg-tv/lg-tv-watch-new-media.sh` |
+| `jellyfin-delete-webhook.service` | always on | `jellyfin/jellyfin-delete-webhook.py` |
+
+## `download-maintenance.sh` chain (every 30 min)
+
+| Step | Script |
+|------|--------|
+| Log hygiene | `maintenance/prune-stall-logs.py` |
+| Jellyfin DB guard | `jellyfin/jellyfin-delete-guard.py` (sanitize / ghosts / empty seasons) |
+| Deletes sync | `maintenance/sync-manual-deletes.py` |
+| Unmonitor drain | `maintenance/unmonitor-on-import.py --drain-queue` |
+| Queue dedupe | `maintenance/queue-dedupe.py` |
+| Stall recovery | `maintenance/torrent-stall-recovery.py` |
+| Sonarr command queue | `maintenance/sonarr-prune-command-queue.py` |
+| Host `temp/*-download-policy.py` | optional |
+| Reconcile imports | `maintenance/reconcile-torrents-library.py` |
+| qBit hygiene | `maintenance/cleanup-qbit-missing.py`, `cleanup-qbit-completed.py` |
+| Partial series | `maintenance/cleanup-partial-series.py` |
+| LG top-up | `lg-tv/lg-tv-topup-queue.sh` → `lg-tv-queue-unoptimized.sh` |
+| Episode images | `jellyfin/jellyfin-refresh-episode-images.py`, `jellyfin-process-episode-image-refresh.sh` |
+| Movie subs queue | `maintenance/process-movie-subtitle-queue.sh` → `download-movie-subs-yify.py` |
+| LAPSE queue | `maintenance/process-lapse-sync-queue.sh` |
+| Season completeness | `maintenance/series-season-completeness.py` (+ optional sonarr search helpers) |
+
+## LG TV optimize chain
+
+| Script | Trigger |
+|--------|---------|
+| `hooks/lg-tv-queue-path.sh` | Sonarr/Radarr import hook |
+| `lg-tv/lg-tv-watch-new-media.sh` | inotify on media tree |
+| `lg-tv/lg-tv-topup-queue.sh` | maintenance (empty queue) |
+| `lg-tv/lg-tv-optimize-daemon.sh` | systemd |
+| `lg-tv/lg-tv-process-queue.sh` | daemon |
+| `lg-tv/lg-tv-optimize-media.sh` | process-queue |
+| `lg-tv/lg-tv-normalize-queue.sh` | register / queue-unoptimized |
+| `lg-tv/lg-tv-purge-queue-path.sh` | optimize success / hooks |
+
+## Sonarr / Radarr hooks (`hooks/` → `/data/scripts`)
+
+| Hook script | Event |
+|-------------|-------|
+| `arr-import-postprocess.sh` | Import |
+| `import-sidecar-subs.sh` | (called from import) |
+| `lg-tv-queue-path.sh` | (called from import) |
+| `arr-on-media-deleted.sh` | Delete |
+| `arr-unmonitor-on-import.sh` | Import |
+
+## One-shot setup / re-wire
+
+| Script | When |
+|--------|------|
+| `setup-new-host.sh` | New PC |
+| `register-stack-hooks.sh` | After stack reset |
+| `stack-verify.sh` | Health check |
+
+`register-stack-hooks.sh` calls: `apply/*` policy scripts (see `apply/` dir), `lib/register_*.py`, `lg-tv-normalize-queue.sh`.
+
+## Manual only (`manual/`)
+
+See [manual/README.md](../manual/README.md): LG queue tools, ext4 defrag, retry blocklist, sidecar repair, DB trim, Bazarr resync, QSV policy, host setup helpers.
+
+## Archived (`archive/deprecated/`)
+
+Superseded scripts kept for reference. See [archive/deprecated/README.md](../archive/deprecated/README.md).
+
+## Shared libraries (`lib/`)
+
+Imported by maintenance Python and bash via `stack-paths.sh` / `PYTHONPATH`. Not run directly except from tests or manual invocations.
