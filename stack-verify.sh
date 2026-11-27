@@ -157,7 +157,7 @@ else
 fi
 stale_sysd=$(grep -rl 'jellyfin-hdd\|jellyfin-ssd' "${XDG_CONFIG_HOME:-$HOME/.config}/systemd/user" 2>/dev/null | head -3 || true)
 if [[ -n "$stale_sysd" ]]; then
-  warn "systemd user units still reference old mount names: $stale_sysd"
+  warn "systemd user units still reference stale mount names: $stale_sysd"
 else
   ok "systemd user units use live /mnt/jellyfin paths"
 fi
@@ -165,24 +165,12 @@ if [[ -f "$JELLYFIN_DB" ]]; then
   stale_db=$(sqlite3 "$JELLYFIN_DB" \
     "SELECT COUNT(*) FROM BaseItems WHERE Path LIKE '%jellyfin-hdd%' OR Path LIKE '%jellyfin-ssd%';" 2>/dev/null || echo 0)
   [[ "${stale_db:-0}" == 0 ]] && ok "jellyfin.db library paths on live mount" \
-    || warn "jellyfin.db has $stale_db item path(s) still pointing at old mount names"
+    || warn "jellyfin.db has $stale_db item path(s) on stale mount names"
 fi
 echo "=== Repo layout (automated vs manual) ==="
 need_file "$DIR/docs/automation-manifest.md"
 need_file "$DIR/manual/README.md"
 need_file "$DIR/archive/deprecated/README.md"
-for stale in \
-  maintenance/retry-failed-downloads.py \
-  maintenance/repair-sidecars-from-torrents.py \
-  maintenance/media-defragment.sh \
-  maintenance/sync-movie-subtitles.py \
-  apply/bazarr-resync-from-arr.sh \
-  apply/apply-qsv-transcode-policy.sh \
-  host/jellyfin-cli.sh \
-  host/jf.sh \
-  jellyfin/jellyfin-db-trim.sh; do
-  [[ -e "$DIR/$stale" ]] && warn "pre-refactor path still exists: $stale (should be under manual/ or archive/)"
-done
 for m in \
   manual/lg-tv/lg-tv-requeue-skipped.sh \
   manual/maintenance/retry-failed-downloads.py \

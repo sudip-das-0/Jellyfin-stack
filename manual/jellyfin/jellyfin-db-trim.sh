@@ -71,16 +71,16 @@ PY
 trim_sqlite() {
   stop_jellyfin
   fix_library_paths_in_db
-  local legacy_id removed phantom orphan_ud placeholder
+  local orphan_media_id removed phantom orphan_ud placeholder
 
-  legacy_id=$(sqlite3 "$DB" "SELECT Id FROM BaseItems WHERE path='/media' AND Name='media' LIMIT 1;")
-  if [[ -n "$legacy_id" ]]; then
-    removed=$(sqlite3 "$DB" "SELECT COUNT(*) FROM BaseItems WHERE TopParentId='${legacy_id}' OR Id='${legacy_id}';")
-    sqlite3 "$DB" "DELETE FROM UserData WHERE ItemId IN (SELECT Id FROM BaseItems WHERE TopParentId='${legacy_id}');"
-    sqlite3 "$DB" "DELETE FROM BaseItems WHERE TopParentId='${legacy_id}' OR Id='${legacy_id}';"
-    echo "Removed ${removed} legacy /media library item(s)."
+  orphan_media_id=$(sqlite3 "$DB" "SELECT Id FROM BaseItems WHERE path='/media' AND Name='media' LIMIT 1;")
+  if [[ -n "$orphan_media_id" ]]; then
+    removed=$(sqlite3 "$DB" "SELECT COUNT(*) FROM BaseItems WHERE TopParentId='${orphan_media_id}' OR Id='${orphan_media_id}';")
+    sqlite3 "$DB" "DELETE FROM UserData WHERE ItemId IN (SELECT Id FROM BaseItems WHERE TopParentId='${orphan_media_id}');"
+    sqlite3 "$DB" "DELETE FROM BaseItems WHERE TopParentId='${orphan_media_id}' OR Id='${orphan_media_id}';"
+    echo "Removed ${removed} orphan /media library item(s)."
   else
-    echo "Legacy /media library: already clean."
+    echo "Orphan /media library: already clean."
   fi
 
   phantom=$(sqlite3 "$DB" "SELECT COUNT(*) FROM BaseItems WHERE Type LIKE '%Movie%' AND (path LIKE '/media/series/%' OR path LIKE '%/series/%/Season %');")

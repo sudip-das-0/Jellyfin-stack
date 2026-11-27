@@ -75,14 +75,10 @@ Single map of **what runs automatically** vs **manual/archive**. Live repo: `/mn
 
 See [manual/README.md](../manual/README.md): LG queue tools, ext4 defrag, retry blocklist, sidecar repair, DB trim, Bazarr resync, QSV policy, host setup helpers.
 
-## Archived (`archive/deprecated/`)
+## Archive (`archive/deprecated/`)
 
-Superseded scripts kept for reference. See [archive/deprecated/README.md](../archive/deprecated/README.md).
+Scripts not used by automation. See [archive/deprecated/README.md](../archive/deprecated/README.md).
 
 ## Shared libraries (`lib/`)
 
 Imported by maintenance Python and bash via `stack-paths.sh` / `PYTHONPATH`. Path constants (`MANUAL_DIR`, `MANUAL_MAINT_DIR`, …) are defined in both `lib/stack-paths.sh` and `lib/arr_common.py`.
-
-## Legacy paths (do not restore)
-
-Pre-refactor locations (`maintenance/retry-failed-downloads.py`, `host/jf.sh`, `apply/bazarr-resync-from-arr.sh`, …) belong under `manual/` or `archive/`. `stack-verify.sh` warns if they reappear at old paths.

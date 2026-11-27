@@ -62,7 +62,7 @@ def read_sub_text(path: Path) -> str:
 
 
 def sidecar_alass_backup_path(sidecar: Path) -> Path:
-    """Legacy alass backup (video.eng.srt -> video.eng.eng.srt.bak)."""
+    """Older alass backup naming (video.eng.srt -> video.eng.eng.srt.bak)."""
     name = sidecar.name
     if name.endswith(".eng.srt"):
         base = name[: -len(".eng.srt")]

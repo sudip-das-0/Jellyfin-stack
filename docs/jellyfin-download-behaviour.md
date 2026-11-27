@@ -105,7 +105,7 @@ Runs immediately after dedupe in `download-maintenance.sh`.
 | Retries | Re-queue at **front** on failure. Default **`LG_TV_OPTIMIZE_MAX_RETRIES=4`**: **3** HW-only AV1 attempts (`LG_TV_AV1_HW_ATTEMPTS=3`), then one run may use **`libx264`**; then **dead-letter** if still failing. |
 | Replace | `lg-tv-optimize-media.sh` HEVC→H.264 / AV1→H.264: **VAAPI → QSV → libx264 (CPU, AV1 only after HW retries)**; then **replaces** the original only if output passes **duration + 8s video decode** checks. |
 | Blu-ray REMUX | **In-library by default** (same queue as everything else): HEVC/AV1 → H.264 transcode when needed; H.264 REMUX → stereo AAC remux. Set **`LG_TV_SKIP_REMUX=1`** in `.env` only if you want to keep masters untouched. |
-| Legacy skip list | Paths on **`optimize.skipped`** are not re-queued until you run **`manual/lg-tv/lg-tv-requeue-skipped.sh`** (e.g. after turning skip flags off). |
+| Skip list | Paths on **`optimize.skipped`** are not re-queued until you run **`manual/lg-tv/lg-tv-requeue-skipped.sh`** (e.g. after turning skip flags off). |
 | Failures | Failed jobs are **re-queued** (up to 4× by default), then **dead-letter**. Re-open: `manual/lg-tv/lg-tv-requeue-deadletter.sh`. **4K/UHD** allowed (`LG_TV_MAX_HEIGHT=0`). Backlog: `lg-tv/lg-tv-queue-unoptimized.sh`. |
 
 **Timers / services (user systemd, `linger` on):**

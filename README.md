@@ -30,7 +30,7 @@ On this PC, `http://127.0.0.1:<port>` works too.
 | `maintenance/` | 30‑min download pipeline (dedupe, stall, import, cleanup) |
 | `lg-tv/` | LG WebOS remux/transcode queue on the SSD (automated worker chain) |
 | `manual/` | Operator scripts (defrag, retry downloads, Bazarr resync, …) — [manual/README.md](manual/README.md) |
-| `archive/` | Deprecated scripts — [archive/deprecated/README.md](archive/deprecated/README.md) |
+| `archive/` | Archived scripts — [archive/deprecated/README.md](archive/deprecated/README.md) |
 | `jellyfin/` | DB delete-guard, episode images, webhook listener |
 | `apply/` | One-shot policy (no-seed, LAPSE, VAAPI transcode, hook registration) |
 | `temp/` | Host-only extras (gitignored): show-specific policies, blocked titles |

@@ -15,7 +15,7 @@ IMPORT_SCRIPT = "/data/scripts/arr-import-postprocess.sh"
 DELETE_SCRIPT = "/data/scripts/arr-on-media-deleted.sh"
 UNMONITOR_SCRIPT = "/data/scripts/arr-unmonitor-on-import.sh"
 
-LEGACY_IMPORT_NAMES = {
+REMOVE_IMPORT_HOOK_NAMES = {
     "sonarr": ["LG TV optimize queue (Sonarr)", "Import sidecar subs (Sonarr)"],
     "radarr": ["LG TV optimize queue (Radarr)", "Import sidecar subs (Radarr)"],
 }
@@ -31,7 +31,7 @@ def delete_by_names(base_url: str, api_key: str, names: list[str]) -> None:
     for n in list_notifications(base_url, api_key):
         if n.get("name") in names:
             arr_json(f"{base_url}/api/v3/notification/{n['id']}", api_key, method="DELETE")
-            print(f"Removed legacy connection: {n['name']}")
+            print(f"Removed duplicate connection: {n['name']}")
 
 
 def upsert_custom_script(
@@ -69,7 +69,7 @@ def upsert_custom_script(
 def cmd_import_hook(_: argparse.Namespace) -> int:
     for kind, base, config, label in APPS:
         key = read_api_key(config)
-        delete_by_names(base, key, LEGACY_IMPORT_NAMES[kind])
+        delete_by_names(base, key, REMOVE_IMPORT_HOOK_NAMES[kind])
         upsert_custom_script(
             base,
             key,

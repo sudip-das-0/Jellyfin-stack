@@ -101,7 +101,7 @@ jellyfin status         # docker compose ps
 jellyfin logs           # follow Jellyfin logs only (Ctrl+C)
 jellyfin logs all       # follow all services
 
-jellyfin media start    # same as jellyfin start (legacy alias)
+jellyfin media start    # same as jellyfin start
 jellyfin media stop     # same as jellyfin stop
 jellyfin media status   # same as jellyfin status
 jellyfin help
