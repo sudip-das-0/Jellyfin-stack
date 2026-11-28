@@ -10,19 +10,23 @@ Host LAN IP is pinned at **192.168.0.175** (Wi‑Fi profile `Sonai 1`). Point TV
 
 On this PC, `http://127.0.0.1:<port>` works too.
 
-| Service | URL | Login (LAN / operator) |
-|---------|-----|------------------------|
-| **Homarr** (dashboard + widgets) | http://192.168.0.175:7575 | Set on first visit |
-| **Portainer** (Docker UI) | http://192.168.0.175:9000 | **Dimpu** / **admin** |
-| Jellyfin | http://192.168.0.175:8096 | Jellyfin users (e.g. Dimpu) |
-| Seerr (requests) | http://192.168.0.175:5055 | Jellyfin or local (see Seerr) |
-| qBittorrent | http://192.168.0.175:8080 | From `scripts/.env` (`QBIT_*`) |
+| Service | URL | Login |
+|---------|-----|--------|
+| **Homarr** (dashboard + widgets) | http://192.168.0.175:7575 | `HOMARR_ADMIN_*` in `.env` (`apply/apply-homarr-admin.sh`) |
+| **Portainer** (Docker UI) | http://192.168.0.175:9000 | `PORTAINER_ADMIN_*` in `.env` |
+| Jellyfin | http://192.168.0.175:8096 | Jellyfin users (server UI — not in `.env`) |
+| Seerr (requests) | http://192.168.0.175:5055 | Sign in with Jellyfin (see setup doc) |
+| qBittorrent | http://192.168.0.175:8080 | `QBIT_USER` / `QBIT_PASS` in `.env` |
 | Radarr (movies) | http://192.168.0.175:7878 | API key in app Settings |
 | Sonarr (TV / anime) | http://192.168.0.175:8989 | API key in app Settings |
 | Prowlarr (indexers) | http://192.168.0.175:9696 | API key in app Settings |
 | Bazarr (subtitles) | http://192.168.0.175:6767 | API key in app Settings |
 
-Portainer uses **HTTP only** on port **9000** (no TLS on 9443). After wiping `~/arr/config/portainer/portainer.db`, recreate the stack and run `apply/apply-portainer-admin.sh`.
+**Operator secrets:** copy `.env.example` → `.env` on each host. That file is loaded by `lib/stack-paths.sh`, `docker compose`, and systemd (`EnvironmentFile=`). Do not put live passwords in README or other docs.
+
+Portainer is **HTTP only** on port **9000** (no TLS on 9443). After wiping `~/arr/config/portainer/portainer.db`, recreate the stack and run `apply/apply-portainer-admin.sh` (reads `PORTAINER_ADMIN_*` from `.env`; aligns minimum password length so login is not stuck on “weak password” / force-change).
+
+**Docker start/stop in Portainer:** use **Home → jellyfin-host → Containers** (not **Stacks**). Select a container (`jellyfin`, `sonarr`, `radarr`, …) → **Stop** / **Start** / **Restart**, or use the row actions menu. The stack is started from the host (`stack_compose` / `media-stack.service`); **Stacks** is often empty — do not redeploy the same `docker-compose.yml` from Portainer (deleting a broken stack there can run `compose down` on the real project).
 
 ## Layout
 

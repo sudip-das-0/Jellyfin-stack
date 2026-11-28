@@ -75,13 +75,18 @@ sudo /mnt/jellyfin/scripts/manual/host/fix-duplicate-nautilus-ssd.sh
 
 ### Logins (home setup — change if you care about LAN security)
 
-| Service | Notes |
-|---------|--------|
-| Portainer | **Dimpu** / **admin** (HTTP only, port 9000) |
-| Homarr | Admin user on first visit (`HOMARR_SECRET_ENCRYPTION_KEY` in `.env`) |
-| Jellyfin | User **Dimpu** / password **admin** |
-| Seerr | **Sign in with Jellyfin** → same **Dimpu** / **admin** (do not use the email box with username “Dimpu”) |
-| qBittorrent WebUI | **Dimpu** / **adminadmin** |
+Usernames and passwords for this stack live in **`/mnt/jellyfin/scripts/.env`** (gitignored). Template: **`.env.example`**. Loaded via `lib/stack-paths.sh`, Docker Compose, and maintenance scripts.
+
+| Service | Where credentials live |
+|---------|-------------------------|
+| Portainer | `PORTAINER_ADMIN_USER`, `PORTAINER_ADMIN_PASSWORD` in `.env` (HTTP **9000** only) |
+
+**Portainer UI:** credentials as above. Containers are under **Home → environment `jellyfin-host` → Containers** (not **Stacks** — compose is managed on the host via `docker compose` in `/mnt/jellyfin/scripts`).
+| Homarr | `HOMARR_ADMIN_USER`, `HOMARR_ADMIN_PASSWORD`, `HOMARR_SECRET_ENCRYPTION_KEY` in `.env` |
+| Jellyfin | Jellyfin **Dashboard → Users** (not in `scripts/.env`) |
+| Seerr | **Sign in with Jellyfin** (same Jellyfin user; avoid local email login unless configured) |
+| qBittorrent WebUI | `QBIT_USER`, `QBIT_PASS` in `.env` |
+| OpenSubtitles | `OPENSUBTITLES_*` in `.env` (synced to Bazarr/Jellyfin via apply hooks) |
 
 ### Jellyfin 12 + Seerr sign-in (important)
 
@@ -164,7 +169,7 @@ Manage: Prowlarr → **Indexers** → add more (free public or account-based ind
 End-to-end flow:
 
 1. **Seerr** — search → **Request** (movies: usually one confirm; TV: pick **season(s)**).
-2. **Auto-approve** — Admin user (**Dimpu**) requests are approved automatically (`MEDIA_AUTO_APPROVED` in logs); no separate approve step.
+2. **Auto-approve** — Seerr admin (your Jellyfin operator account) requests are approved automatically (`MEDIA_AUTO_APPROVED` in logs); no separate approve step.
 3. **Radarr** (movies) / **Sonarr** (TV/anime) — search indexers via Prowlarr.
 4. **qBittorrent** — download to `/mnt/jellyfin/torrents`, then import to `/mnt/jellyfin/media/...`.
 5. **Jellyfin** — scan libraries → play on TV.
@@ -247,7 +252,7 @@ If Radarr added a movie but qBittorrent stayed empty, open Radarr → movie → 
 ### “One-click” request on LG G4
 
 - There is **no Seerr app** in the LG Content Store. Use the **TV web browser** → bookmark **`http://192.168.0.175:5055`** (e.g. name it “Requests”).
-- **Sign in with Jellyfin** (not the local email/password field with “Dimpu”).
+- **Sign in with Jellyfin** (not Seerr local login unless you configured a local user).
 - **Closest to one-click:** Search → title → **Request**. Admin requests skip manual approval. TV shows still need **season selection** once.
 - The **Jellyfin LG app** is watch-only; it does **not** include a request button. One app for both watch + request without Developer Mode = browser Seerr + Jellyfin app, or sideload **Moonfin** (not set up here).
 
@@ -376,7 +381,8 @@ df -h / /mnt/jellyfin
 mount | grep jellyfin
 hostname -I
 jellyfin media status
-curl -s -u Dimpu:adminadmin http://127.0.0.1:8080/api/v2/torrents/info | python3 -c "import json,sys; print('torrents:', len(json.load(sys.stdin)))"
+# uses QBIT_USER / QBIT_PASS from /mnt/jellyfin/scripts/.env (source stack-paths.sh or export manually)
+curl -s -u "${QBIT_USER}:${QBIT_PASS}" http://127.0.0.1:8080/api/v2/torrents/info | python3 -c "import json,sys; print('torrents:', len(json.load(sys.stdin)))"
 ```
 
 ---

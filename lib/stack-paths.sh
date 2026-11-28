@@ -51,8 +51,8 @@ if [[ -n "${ARR_CONFIG_ROOT:-}" ]]; then
   BAZARR_CONFIG="${ARR_CONFIG_ROOT}/bazarr/config/config.yaml"
   BAZARR_DB="${ARR_CONFIG_ROOT}/bazarr/db/bazarr.db"
 fi
-QBIT_USER="${QBIT_USER:-Dimpu}"
-QBIT_PASS="${QBIT_PASS:-adminadmin}"
+QBIT_USER="${QBIT_USER:-}"
+QBIT_PASS="${QBIT_PASS:-}"
 SONARR_URL="${SONARR_URL:-http://127.0.0.1:8989}"
 RADARR_URL="${RADARR_URL:-http://127.0.0.1:7878}"
 QBIT_URL="${QBIT_URL:-http://127.0.0.1:8080}"

@@ -127,7 +127,7 @@ Runs immediately after dedupe in `download-maintenance.sh`.
 **Dead letter:** `/mnt/jellyfin/logs/lg-tv/optimize.deadletter.log` — retry via `manual/lg-tv/lg-tv-requeue-deadletter.sh`  
 **Retry counts:** `/mnt/jellyfin/logs/lg-tv/optimize.retries.tsv`
 
-**Subtitles (server default):** User **Dimpu** → subtitles **Always on** (English). Order: (1) on import, copy the release `.srt` whose **SxxExx** matches the episode, (2) extract embedded subs to `.eng.srt` before LG TV remux, (3) **Bazarr** (OpenSubtitles.com) on webhooks + 6 h wanted search, (4) **LAPSE** aligns each new sidecar (Jellyfin refresh → `POST /Lapse/Sync` → refresh) from Bazarr post-processing, the import hook queue, or `download-movie-subs-yify.py`. Jellyfin plays external `.eng.srt`; the **Open Subtitles** plugin enables manual “Search subtitles” in the player.
+**Subtitles (server default):** Primary Jellyfin user → subtitles **Always on** (English) (set per user in Jellyfin; not in `scripts/.env`). Order: (1) on import, copy the release `.srt` whose **SxxExx** matches the episode, (2) extract embedded subs to `.eng.srt` before LG TV remux, (3) **Bazarr** (OpenSubtitles.com) on webhooks + 6 h wanted search, (4) **LAPSE** aligns each new sidecar (Jellyfin refresh → `POST /Lapse/Sync` → refresh) from Bazarr post-processing, the import hook queue, or `download-movie-subs-yify.py`. Jellyfin plays external `.eng.srt`; the **Open Subtitles** plugin enables manual “Search subtitles” in the player.
 
 **LG TV app:** Playback → maximum streaming bitrate **Maximum**; enable **Subtitles** (English) if the client does not pick up the server default.
 
@@ -184,7 +184,7 @@ Your global cap is **50 Mbps** in qBittorrent — that is the ceiling no matter 
 tail -f /mnt/jellyfin/logs/stall-recovery/recovery-$(date +%F).log
 
 # Current qBittorrent limits
-curl -s -u Dimpu:adminadmin http://127.0.0.1:8080/api/v2/app/preferences | \
+curl -s -u "${QBIT_USER}:${QBIT_PASS}" http://127.0.0.1:8080/api/v2/app/preferences | \
   python3 -c "import json,sys; p=json.load(sys.stdin); print('down Mbps',p['dl_limit']*8/1e6,'up KiB/s',p['up_limit']/1024,'active dl',p['max_active_downloads'])"
 ```
 

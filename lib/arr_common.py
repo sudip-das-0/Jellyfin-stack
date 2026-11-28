@@ -79,8 +79,8 @@ VIDEO_EXTENSIONS = frozenset({".mkv", ".mp4", ".m4v", ".avi", ".wmv", ".ts", ".m
 MAX_RESPONSE_BYTES = 64 * 1024 * 1024
 
 # qBittorrent WebUI credentials (set in gitignored scripts/.env — see .env.example).
-QBIT_USER_DEFAULT = os.environ.get("QBIT_USER", "Dimpu")
-QBIT_PASS_DEFAULT = os.environ.get("QBIT_PASS", "adminadmin")
+QBIT_USER_DEFAULT = os.environ.get("QBIT_USER", "")
+QBIT_PASS_DEFAULT = os.environ.get("QBIT_PASS", "")
 
 _MEDIA_LANG_POLICY = None
 
