@@ -131,10 +131,12 @@ They are NOT on the SSD. From the old machine:
 
 Then on this PC:
 
+  edit $SCRIPTS_ROOT/.env (credentials + ARR_CONFIG_ROOT if you copied an old .env)
   jellyfin restart
-  $SCRIPTS_ROOT/register-stack-hooks.sh
+  $SCRIPTS_ROOT/register-stack-hooks.sh   # apply/*, Portainer/Homarr from .env
 
 Log out and back in once so 'docker' works without sudo.
+Portainer: Home → jellyfin-host → Containers (not Stacks). See $SCRIPTS_ROOT/README.md
 Pipeline / skipping videos: $SCRIPTS_ROOT/docs/from-download-to-tv.md
 EOF
 }

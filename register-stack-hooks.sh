@@ -22,6 +22,8 @@ chmod +x \
 "$APPLY/apply-jellyfin-ui-delete-sync.sh" || true
 /usr/bin/python3 "${LIB_DIR}/register_bazarr_webhooks.py"
 "$APPLY/apply-secrets-from-env.sh" || true
+"$APPLY/apply-portainer-admin.sh" || true
+"$APPLY/apply-homarr-admin.sh" || true
 "$APPLY/apply-media-language-policy.sh" --settings-only
 "$APPLY/apply-tv-series-playback.sh"
 /usr/bin/python3 "$APPLY/apply-lapse-plugin.py" || true

@@ -69,7 +69,15 @@ Single map of **what runs automatically** vs **manual/archive**. Live repo: `/mn
 | `register-stack-hooks.sh` | After stack reset |
 | `stack-verify.sh` | Health check |
 
-`register-stack-hooks.sh` calls: `apply/*` policy scripts (see `apply/` dir), `lib/register_*.py`, `lg-tv-normalize-queue.sh`.
+`register-stack-hooks.sh` calls policy scripts under `apply/` (see [`apply/README.md`](../apply/README.md)), `lib/register_*.py`, and `lg-tv-normalize-queue.sh`.
+
+### Operator credentials (`.env` only — never commit)
+
+| Script | `.env` keys |
+|--------|-------------|
+| `apply/apply-portainer-admin.sh` | `PORTAINER_ADMIN_USER`, `PORTAINER_ADMIN_PASSWORD` |
+| `apply/apply-homarr-admin.sh` | `HOMARR_ADMIN_*`, `HOMARR_SECRET_ENCRYPTION_KEY` (compose) |
+| `apply/apply-secrets-from-env.sh` | `OPENSUBTITLES_*`, `QBIT_*` (scripts) |
 
 ## Manual only (`manual/`)
 

@@ -17,9 +17,13 @@ LAN IP: **192.168.0.175** (pinned on Wi‑Fi `Sonai 1`; DHCP may also show `192.
 | **Sonarr** | TV + anime (two root folders) |
 | **qBittorrent** | Downloads (Docker only; desktop `qbittorrent` APT package removed) |
 | **Bazarr** | Subtitles |
+| **Homarr** | Dashboard (port **7575**) |
+| **Portainer** | Docker UI — start/stop containers (port **9000**, HTTP only) |
 | **TLP** | Lenovo battery conservation mode (~80% cap; not exact 60%) |
 
 Compose file: **`/mnt/jellyfin/scripts/docker-compose.yml`**
+
+Operator logins: **`/mnt/jellyfin/scripts/.env`** (copy from `.env.example`). After `docker compose up -d`, run `./register-stack-hooks.sh` or at least `apply/apply-portainer-admin.sh` and `apply/apply-homarr-admin.sh` when those keys are set.
 
 Seerr config: **`~/arr/config/jellyseerr/`** (folder name unchanged; app title in UI may still say “Jellyseerr”).
 

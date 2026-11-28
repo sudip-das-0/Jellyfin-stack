@@ -40,7 +40,7 @@ Portainer is **HTTP only** on port **9000** (no TLS on 9443). After wiping `~/ar
 | `manual/` | Operator scripts (defrag, retry downloads, Bazarr resync, …) — [manual/README.md](manual/README.md) |
 | `archive/` | Archived scripts — [archive/deprecated/README.md](archive/deprecated/README.md) |
 | `jellyfin/` | DB delete-guard, episode images, webhook listener |
-| `apply/` | One-shot policy (no-seed, LAPSE, VAAPI transcode, hook registration) |
+| `apply/` | One-shot policy + `.env` credentials — [apply/README.md](apply/README.md) |
 | `temp/` | Host-only extras (gitignored): show-specific policies, blocked titles |
 | `host/` | SSD mount guard / recover |
 | `systemd/user/` | User units (copy to `~/.config/systemd/user/`) |
@@ -50,7 +50,7 @@ Portainer is **HTTP only** on port **9000** (no TLS on 9443). After wiping `~/ar
 
 Start: `cd /mnt/jellyfin/scripts && docker compose up -d` or `systemctl --user start media-stack.service`.
 
-Re-wire: `./register-stack-hooks.sh` · Verify: `./stack-verify.sh` · Automation: [`docs/automation-manifest.md`](docs/automation-manifest.md) · Manual: [`manual/`](manual/)
+Re-wire: `./register-stack-hooks.sh` (includes `apply/*` + Portainer/Homarr from `.env`) · Verify: `./stack-verify.sh` · Automation: [`docs/automation-manifest.md`](docs/automation-manifest.md) · Apply index: [`apply/README.md`](apply/README.md) · Manual: [`manual/`](manual/)
 
 ## After a torrent finishes
 
