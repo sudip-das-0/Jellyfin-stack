@@ -28,3 +28,7 @@ __pycache__/
 
 # Host-only extras (show-specific policies, blocked titles, one-off scripts)
 temp/
+
+# Dashboard runtime data (compose mounts; not in git)
+homarr/appdata/
+homer/

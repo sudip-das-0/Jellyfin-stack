@@ -103,6 +103,39 @@ services:
       - radarr
       - sonarr
 
+  portainer:
+    image: portainer/portainer-ce:lts
+    container_name: portainer
+    command:
+      - --bind
+      - :9000
+      - --bind-https
+      - :0
+      - --admin-password-file
+      - /tmp/admin-bcrypt
+    ports:
+      - "9000:9000"
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+      - ${ARR_CONFIG_ROOT:-/home/sonai/arr/config}/portainer:/data
+      - ${ARR_CONFIG_ROOT:-/home/sonai/arr/config}/portainer/admin-bcrypt:/tmp/admin-bcrypt:ro
+    restart: unless-stopped
+
+  homarr:
+    image: ghcr.io/homarr-labs/homarr:latest
+    container_name: homarr
+    ports:
+      - "7575:7575"
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+      - /mnt/jellyfin/scripts/homarr/appdata:/appdata
+    environment:
+      TZ: Asia/Kolkata
+      SECRET_ENCRYPTION_KEY: ${HOMARR_SECRET_ENCRYPTION_KEY:?set HOMARR_SECRET_ENCRYPTION_KEY in .env}
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    restart: unless-stopped
+
   jellyseerr:
     # Seerr v3+ — Jellyfin 12–compatible auth
     image: seerr/seerr:v3.5.2

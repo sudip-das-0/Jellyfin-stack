@@ -63,6 +63,8 @@ sudo /mnt/jellyfin/scripts/manual/host/fix-duplicate-nautilus-ssd.sh
 
 | Service | URL |
 |---------|-----|
+| Homarr (dashboard) | http://192.168.0.175:7575 |
+| Portainer (Docker) | http://192.168.0.175:9000 |
 | Jellyfin | http://192.168.0.175:8096 |
 | Seerr (requests) | http://192.168.0.175:5055 |
 | qBittorrent | http://192.168.0.175:8080 |
@@ -75,6 +77,8 @@ sudo /mnt/jellyfin/scripts/manual/host/fix-duplicate-nautilus-ssd.sh
 
 | Service | Notes |
 |---------|--------|
+| Portainer | **Dimpu** / **admin** (HTTP only, port 9000) |
+| Homarr | Admin user on first visit (`HOMARR_SECRET_ENCRYPTION_KEY` in `.env`) |
 | Jellyfin | User **Dimpu** / password **admin** |
 | Seerr | **Sign in with Jellyfin** → same **Dimpu** / **admin** (do not use the email box with username “Dimpu”) |
 | qBittorrent WebUI | **Dimpu** / **adminadmin** |

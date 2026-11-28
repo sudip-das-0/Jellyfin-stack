@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Download English .eng.srt sidecars from YIFY Subtitles for movies missing subs."""
+"""Download English .eng.srt sidecars (YIFY → subf2m → subliminal) for movies missing subs."""
 from __future__ import annotations
 
 import argparse
@@ -17,6 +17,7 @@ SCRIPT_DIR = Path(__file__).resolve().parent
 sys.path.insert(0, str(SCRIPT_DIR.parent / "lib"))
 from arr_common import MEDIA_ROOT, load_media_lang_policy  # noqa: E402
 from lapse_sync import lapse_sync_after_subtitle  # noqa: E402
+from subf2m_fetch import download_subf2m_srt  # noqa: E402
 
 VIDEO_SUFFIXES = {".mkv", ".mp4", ".m4v"}
 YIFY_SLUG = re.compile(r'href="(/subtitles/([^"]+-english-yify-\d+))"', re.I)
@@ -216,6 +217,15 @@ def download_subliminal(video: Path) -> str:
     return f"ok_subliminal:{dest.name}"
 
 
+def download_subf2m(video: Path) -> str:
+    status, srt = download_subf2m_srt(video)
+    if srt is None:
+        return status
+    dest = install_srt(video, srt)
+    finish_sidecar(video)
+    return f"{status}:{dest.name}"
+
+
 def download_for_video(video: Path, *, dry_run: bool) -> str:
     imdb = imdb_from_nfo(video.parent)
     if not imdb:
@@ -258,6 +268,9 @@ def main() -> int:
     for video in missing:
         result = download_for_video(video, dry_run=args.dry_run)
         if not args.dry_run and not result.startswith("ok"):
+            subf2m = download_subf2m(video)
+            result = f"{result};{subf2m}"
+        if not args.dry_run and not any(p.startswith("ok") for p in result.split(";")):
             result = f"{result};{download_subliminal(video)}"
         rel = video.relative_to(MEDIA_ROOT)
         print(f"{rel}\t{result}")

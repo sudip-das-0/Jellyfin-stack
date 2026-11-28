@@ -10,21 +10,25 @@ Host LAN IP is pinned at **192.168.0.175** (Wi‑Fi profile `Sonai 1`). Point TV
 
 On this PC, `http://127.0.0.1:<port>` works too.
 
-| Service | URL |
-|---------|-----|
-| Jellyfin | http://192.168.0.175:8096 |
-| Seerr (requests) | http://192.168.0.175:5055 |
-| qBittorrent | http://192.168.0.175:8080 |
-| Radarr (movies) | http://192.168.0.175:7878 |
-| Sonarr (TV / anime) | http://192.168.0.175:8989 |
-| Prowlarr (indexers) | http://192.168.0.175:9696 |
-| Bazarr (subtitles) | http://192.168.0.175:6767 |
+| Service | URL | Login (LAN / operator) |
+|---------|-----|------------------------|
+| **Homarr** (dashboard + widgets) | http://192.168.0.175:7575 | Set on first visit |
+| **Portainer** (Docker UI) | http://192.168.0.175:9000 | **Dimpu** / **admin** |
+| Jellyfin | http://192.168.0.175:8096 | Jellyfin users (e.g. Dimpu) |
+| Seerr (requests) | http://192.168.0.175:5055 | Jellyfin or local (see Seerr) |
+| qBittorrent | http://192.168.0.175:8080 | From `scripts/.env` (`QBIT_*`) |
+| Radarr (movies) | http://192.168.0.175:7878 | API key in app Settings |
+| Sonarr (TV / anime) | http://192.168.0.175:8989 | API key in app Settings |
+| Prowlarr (indexers) | http://192.168.0.175:9696 | API key in app Settings |
+| Bazarr (subtitles) | http://192.168.0.175:6767 | API key in app Settings |
+
+Portainer uses **HTTP only** on port **9000** (no TLS on 9443). After wiping `~/arr/config/portainer/portainer.db`, recreate the stack and run `apply/apply-portainer-admin.sh`.
 
 ## Layout
 
 | Path | Role |
 |------|------|
-| `docker-compose.yml` | Jellyfin, Seerr, Sonarr, Radarr, Bazarr, Prowlarr, qBittorrent |
+| `docker-compose.yml` | Jellyfin, Seerr, Sonarr, Radarr, Bazarr, Prowlarr, qBittorrent, Homarr, Portainer |
 | `lib/` | Shared paths and helpers: `stack-paths.sh` (shell), `arr_common.py` (*arr/qBit/state JSON), `jellyfin_api.py` (Jellyfin REST + API key), `jellyfin_db_lib.py` (sqlite), `arr_notifications.py` |
 | `hooks/` | Sonarr/Radarr CustomScripts (mounted as `/data/scripts`); `hook-lib.sh` holds the flock queue helpers (`queue_append_unique`, `queue_drain`, `queue_filter`, …) shared with host scripts |
 | `maintenance/` | 30‑min download pipeline (dedupe, stall, import, cleanup) |

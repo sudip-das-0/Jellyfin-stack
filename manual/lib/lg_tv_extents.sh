@@ -32,7 +32,7 @@ lg_tv_contiguous_rewrite() {
   local before after sz sz2
   before=$(lg_tv_file_extent_count "$src" || echo 0)
 
-  ionice -c3 nice -n10 cp --reflink=never --sparse=auto "$src" "$tmp" || {
+  ionice -c3 nice -n10 cp --reflink=never --sparse=never "$src" "$tmp" || {
     rm -f "$tmp"
     return 1
   }
@@ -45,8 +45,14 @@ lg_tv_contiguous_rewrite() {
   fi
   mv -f "$src" "$old"
   mv -f "$tmp" "$src"
-  rm -f "$old"
   after=$(lg_tv_file_extent_count "$src" || echo 0)
+  if [[ "$before" =~ ^[0-9]+$ && "$after" =~ ^[0-9]+$ && "$after" -gt "$before" ]]; then
+    mv -f "$src" "$tmp"
+    mv -f "$old" "$src"
+    rm -f "$tmp"
+    return 1
+  fi
+  rm -f "$old"
   printf '%s %s %s\n' "$before" "$after" "$src"
 }
 
