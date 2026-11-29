@@ -4,8 +4,8 @@ Loads secrets from gitignored **`/mnt/jellyfin/scripts/.env`** (template: `.env.
 
 | Script | Purpose |
 |--------|---------|
-| `apply-portainer-admin.sh` | Portainer login + min password length (`PORTAINER_ADMIN_*`) |
 | `apply-homarr-admin.sh` | Homarr admin user from `HOMARR_ADMIN_*` (first install or password sync) |
+| `apply-homarr-dashboard.sh` | Apps, *arr integrations, Docker CPU/RAM widget, calendars (`HOMARR_API_KEY` optional) |
 | `apply-secrets-from-env.sh` | Bazarr/Jellyfin OpenSubtitles + related secrets |
 | `apply-no-seed-download-policy.py` | Sonarr/Radarr/qBit no-seed policy |
 | `apply-qbit-network-profile.py` | qBit bind/interface profile |

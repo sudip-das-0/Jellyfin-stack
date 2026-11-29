@@ -2,6 +2,7 @@
 """Trim/rotate maintenance and LG optimize logs under /mnt/jellyfin/logs."""
 from __future__ import annotations
 
+import os
 import re
 import sys
 from pathlib import Path
@@ -164,6 +165,12 @@ def main() -> int:
         LOG_ROOT / "radarr",
         re.compile(r"^((?:radarr(?:\.debug)?))\.(\d+)\.txt$"),
         keep=5,
+    )
+    arr_cfg = Path(os.environ.get("ARR_CONFIG_ROOT", Path.home() / "arr/config"))
+    removed += prune_numbered_service_logs(
+        arr_cfg / "prowlarr/logs",
+        re.compile(r"^(prowlarr)\.(\d+)\.txt$"),
+        keep=7,
     )
     removed += prune_qbit_rotations(keep=12)
     removed += prune_lg_tv_log_artifacts()

@@ -75,8 +75,8 @@ Single map of **what runs automatically** vs **manual/archive**. Live repo: `/mn
 
 | Script | `.env` keys |
 |--------|-------------|
-| `apply/apply-portainer-admin.sh` | `PORTAINER_ADMIN_USER`, `PORTAINER_ADMIN_PASSWORD` |
 | `apply/apply-homarr-admin.sh` | `HOMARR_ADMIN_*`, `HOMARR_SECRET_ENCRYPTION_KEY` (compose) |
+| `apply/apply-homarr-dashboard.sh` | `HOMARR_API_KEY` (optional), `HOMARR_LAN_IP` |
 | `apply/apply-secrets-from-env.sh` | `OPENSUBTITLES_*`, `QBIT_*` (scripts) |
 
 ## Manual only (`manual/`)

@@ -133,10 +133,10 @@ Then on this PC:
 
   edit $SCRIPTS_ROOT/.env (credentials + ARR_CONFIG_ROOT if you copied an old .env)
   jellyfin restart
-  $SCRIPTS_ROOT/register-stack-hooks.sh   # apply/*, Portainer/Homarr from .env
+  $SCRIPTS_ROOT/register-stack-hooks.sh   # apply/*, Homarr from .env
 
 Log out and back in once so 'docker' works without sudo.
-Portainer: Home → jellyfin-host → Containers (not Stacks). See $SCRIPTS_ROOT/README.md
+Docker: docker compose in $SCRIPTS_ROOT (see README.md)
 Pipeline / skipping videos: $SCRIPTS_ROOT/docs/from-download-to-tv.md
 EOF
 }

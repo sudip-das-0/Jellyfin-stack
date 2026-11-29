@@ -13,7 +13,6 @@ On this PC, `http://127.0.0.1:<port>` works too.
 | Service | URL | Login |
 |---------|-----|--------|
 | **Homarr** (dashboard + widgets) | http://192.168.0.175:7575 | `HOMARR_ADMIN_*` in `.env` (`apply/apply-homarr-admin.sh`) |
-| **Portainer** (Docker UI) | http://192.168.0.175:9000 | `PORTAINER_ADMIN_*` in `.env` |
 | Jellyfin | http://192.168.0.175:8096 | Jellyfin users (server UI — not in `.env`) |
 | Seerr (requests) | http://192.168.0.175:5055 | Sign in with Jellyfin (see setup doc) |
 | qBittorrent | http://192.168.0.175:8080 | `QBIT_USER` / `QBIT_PASS` in `.env` |
@@ -24,15 +23,13 @@ On this PC, `http://127.0.0.1:<port>` works too.
 
 **Operator secrets:** copy `.env.example` → `.env` on each host. That file is loaded by `lib/stack-paths.sh`, `docker compose`, and systemd (`EnvironmentFile=`). Do not put live passwords in README or other docs.
 
-Portainer is **HTTP only** on port **9000** (no TLS on 9443). After wiping `~/arr/config/portainer/portainer.db`, recreate the stack and run `apply/apply-portainer-admin.sh` (reads `PORTAINER_ADMIN_*` from `.env`; aligns minimum password length so login is not stuck on “weak password” / force-change).
-
-**Docker start/stop in Portainer:** use **Home → jellyfin-host → Containers** (not **Stacks**). Select a container (`jellyfin`, `sonarr`, `radarr`, …) → **Stop** / **Start** / **Restart**, or use the row actions menu. The stack is started from the host (`stack_compose` / `media-stack.service`); **Stacks** is often empty — do not redeploy the same `docker-compose.yml` from Portainer (deleting a broken stack there can run `compose down` on the real project).
+**Docker start/stop:** on the host — `cd /mnt/jellyfin/scripts && docker compose stop|start <service>`, or Homarr’s Docker widget, or `systemctl --user restart media-stack.service` for the whole stack.
 
 ## Layout
 
 | Path | Role |
 |------|------|
-| `docker-compose.yml` | Jellyfin, Seerr, Sonarr, Radarr, Bazarr, Prowlarr, qBittorrent, Homarr, Portainer |
+| `docker-compose.yml` | Jellyfin, Seerr, Sonarr, Radarr, Bazarr, Prowlarr, qBittorrent, Homarr, Glances |
 | `lib/` | Shared paths and helpers: `stack-paths.sh` (shell), `arr_common.py` (*arr/qBit/state JSON), `jellyfin_api.py` (Jellyfin REST + API key), `jellyfin_db_lib.py` (sqlite), `arr_notifications.py` |
 | `hooks/` | Sonarr/Radarr CustomScripts (mounted as `/data/scripts`); `hook-lib.sh` holds the flock queue helpers (`queue_append_unique`, `queue_drain`, `queue_filter`, …) shared with host scripts |
 | `maintenance/` | 30‑min download pipeline (dedupe, stall, import, cleanup) |
@@ -42,7 +39,7 @@ Portainer is **HTTP only** on port **9000** (no TLS on 9443). After wiping `~/ar
 | `jellyfin/` | DB delete-guard, episode images, webhook listener |
 | `apply/` | One-shot policy + `.env` credentials — [apply/README.md](apply/README.md) |
 | `temp/` | Host-only extras (gitignored): show-specific policies, blocked titles |
-| `host/` | SSD mount guard / recover |
+| `host/` | SSD mount guard / recover; `prune-docker-jellyfin-space.sh` (Docker + Jellyfin cache/logs) |
 | `systemd/user/` | User units (copy to `~/.config/systemd/user/`) |
 | `docs/` | Setup + download behaviour |
 
@@ -50,7 +47,7 @@ Portainer is **HTTP only** on port **9000** (no TLS on 9443). After wiping `~/ar
 
 Start: `cd /mnt/jellyfin/scripts && docker compose up -d` or `systemctl --user start media-stack.service`.
 
-Re-wire: `./register-stack-hooks.sh` (includes `apply/*` + Portainer/Homarr from `.env`) · Verify: `./stack-verify.sh` · Automation: [`docs/automation-manifest.md`](docs/automation-manifest.md) · Apply index: [`apply/README.md`](apply/README.md) · Manual: [`manual/`](manual/)
+Re-wire: `./register-stack-hooks.sh` (includes `apply/*` + Homarr from `.env`) · Verify: `./stack-verify.sh` · Automation: [`docs/automation-manifest.md`](docs/automation-manifest.md) · Apply index: [`apply/README.md`](apply/README.md) · Manual: [`manual/`](manual/)
 
 ## After a torrent finishes
 

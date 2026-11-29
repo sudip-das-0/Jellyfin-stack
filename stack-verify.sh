@@ -20,7 +20,7 @@ need_exec() {
 }
 
 echo "=== Docker containers ==="
-for c in jellyfin sonarr radarr bazarr qbittorrent prowlarr jellyseerr homarr portainer; do
+for c in jellyfin sonarr radarr bazarr qbittorrent prowlarr jellyseerr homarr glances; do
   if docker ps --format '{{.Names}}' | grep -qx "$c"; then
     ok "container running: $c"
   else

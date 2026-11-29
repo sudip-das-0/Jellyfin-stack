@@ -17,13 +17,13 @@ LAN IP: **192.168.0.175** (pinned on Wi‑Fi `Sonai 1`; DHCP may also show `192.
 | **Sonarr** | TV + anime (two root folders) |
 | **qBittorrent** | Downloads (Docker only; desktop `qbittorrent` APT package removed) |
 | **Bazarr** | Subtitles |
-| **Homarr** | Dashboard (port **7575**) |
-| **Portainer** | Docker UI — start/stop containers (port **9000**, HTTP only) |
+| **Homarr** | Dashboard (port **7575**) + Docker container widget |
+| **Glances** | Host CPU/RAM for Homarr (port **61208**, internal) |
 | **TLP** | Lenovo battery conservation mode (~80% cap; not exact 60%) |
 
 Compose file: **`/mnt/jellyfin/scripts/docker-compose.yml`**
 
-Operator logins: **`/mnt/jellyfin/scripts/.env`** (copy from `.env.example`). After `docker compose up -d`, run `./register-stack-hooks.sh` or at least `apply/apply-portainer-admin.sh` and `apply/apply-homarr-admin.sh` when those keys are set.
+Operator logins: **`/mnt/jellyfin/scripts/.env`** (copy from `.env.example`). After `docker compose up -d`, run `./register-stack-hooks.sh` or at least `apply/apply-homarr-admin.sh` when those keys are set.
 
 Seerr config: **`~/arr/config/jellyseerr/`** (folder name unchanged; app title in UI may still say “Jellyseerr”).
 
@@ -68,7 +68,6 @@ sudo /mnt/jellyfin/scripts/manual/host/fix-duplicate-nautilus-ssd.sh
 | Service | URL |
 |---------|-----|
 | Homarr (dashboard) | http://192.168.0.175:7575 |
-| Portainer (Docker) | http://192.168.0.175:9000 |
 | Jellyfin | http://192.168.0.175:8096 |
 | Seerr (requests) | http://192.168.0.175:5055 |
 | qBittorrent | http://192.168.0.175:8080 |
@@ -83,9 +82,6 @@ Usernames and passwords for this stack live in **`/mnt/jellyfin/scripts/.env`** 
 
 | Service | Where credentials live |
 |---------|-------------------------|
-| Portainer | `PORTAINER_ADMIN_USER`, `PORTAINER_ADMIN_PASSWORD` in `.env` (HTTP **9000** only) |
-
-**Portainer UI:** credentials as above. Containers are under **Home → environment `jellyfin-host` → Containers** (not **Stacks** — compose is managed on the host via `docker compose` in `/mnt/jellyfin/scripts`).
 | Homarr | `HOMARR_ADMIN_USER`, `HOMARR_ADMIN_PASSWORD`, `HOMARR_SECRET_ENCRYPTION_KEY` in `.env` |
 | Jellyfin | Jellyfin **Dashboard → Users** (not in `scripts/.env`) |
 | Seerr | **Sign in with Jellyfin** (same Jellyfin user; avoid local email login unless configured) |
