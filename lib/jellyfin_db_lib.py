@@ -23,6 +23,9 @@ DB = Path(os.environ.get("JELLYFIN_DB", str(JELLYFIN_DB)))
 HOST_ROOT = Path(os.environ.get("JELLYFIN_HOST_ROOT", str(JELLYFIN_MNT)))
 MARKER = HOST_ROOT / ".jellyfin-external-drive"
 
+# Jellyfin 10.11+ DetachUserDataInsteadOfDelete: watch history moves here during UI delete.
+USERDATA_DETACH_PLACEHOLDER_ID = "00000000-0000-0000-0000-000000000001"
+
 MEDIA_TYPES = ("%Movie%", "%Episode%")
 
 # Known-good UserData keys (Jellyfin core + common plugins).
@@ -127,6 +130,73 @@ def container_path_to_host(path: str) -> Path | None:
     if path.startswith("/mnt/jellyfin/"):
         return Path(path)
     return None
+
+
+def ensure_userdata_detach_placeholder(conn: sqlite3.Connection) -> bool:
+    """Create the virtual folder Jellyfin expects when detaching UserData on delete."""
+    iid = USERDATA_DETACH_PLACEHOLDER_ID
+    if conn.execute('SELECT 1 FROM "BaseItems" WHERE "Id" = ?', (iid,)).fetchone():
+        return False
+    conn.execute(
+        """INSERT INTO "BaseItems" (
+            "Id", "Name", "Type", "CleanName",
+            "IsFolder", "IsInMixedFolder", "IsLocked", "IsMovie", "IsRepeat", "IsSeries", "IsVirtualItem",
+            "DateCreated"
+        ) VALUES (?, ?, ?, ?, 1, 0, 0, 0, 0, 0, 1, datetime('now'))""",
+        (
+            iid,
+            "Placeholder",
+            "MediaBrowser.Controller.Entities.Folder",
+            "placeholder",
+        ),
+    )
+    conn.commit()
+    return True
+
+
+def dedupe_userdata(conn: sqlite3.Connection) -> int:
+    """Keep one UserData row per (ItemId, UserId, CustomDataKey); drop duplicates."""
+    dupes = conn.execute(
+        """SELECT "ItemId", "UserId", "CustomDataKey", MIN(rowid) AS keep_id, COUNT(*) AS c
+           FROM "UserData"
+           GROUP BY "ItemId", "UserId", "CustomDataKey"
+           HAVING c > 1"""
+    ).fetchall()
+    if not dupes:
+        return 0
+    removed = 0
+    for item_id, user_id, key, keep_id, _ in dupes:
+        cur = conn.execute(
+            """DELETE FROM "UserData"
+               WHERE "ItemId" = ? AND "UserId" = ? AND "CustomDataKey" = ? AND rowid != ?""",
+            (item_id, user_id, key, keep_id),
+        )
+        removed += cur.rowcount
+    conn.commit()
+    return removed
+
+
+def clear_placeholder_userdata_conflicts(conn: sqlite3.Connection, item_id: str) -> int:
+    """Drop placeholder UserData that would block Jellyfin from moving this item's rows on delete."""
+    item_id = item_id.upper()
+    rows = conn.execute(
+        'SELECT "UserId", "CustomDataKey" FROM "UserData" WHERE "ItemId" = ?',
+        (item_id,),
+    ).fetchall()
+    if not rows:
+        return 0
+    ph = USERDATA_DETACH_PLACEHOLDER_ID
+    removed = 0
+    for user_id, key in rows:
+        cur = conn.execute(
+            """DELETE FROM "UserData"
+               WHERE "ItemId" = ? AND "UserId" = ? AND "CustomDataKey" = ?""",
+            (ph, user_id, key),
+        )
+        removed += cur.rowcount
+    if removed:
+        conn.commit()
+    return removed
 
 
 def sanitize_userdata(
@@ -456,11 +526,23 @@ def safe_media_path(raw: str) -> str | None:
 
 
 def prepare_items_for_delete(conn: sqlite3.Connection, item_ids: Iterable[str]) -> int:
-    """Sanitize UserData before Jellyfin deletes (PlaybackStart / proactive)."""
-    n = 0
+    """Prepare DB so Jellyfin UI delete does not hit UserData FK/UNIQUE errors."""
+    ensure_userdata_detach_placeholder(conn)
+    n = dedupe_userdata(conn)
     for iid in item_ids:
         n += sanitize_userdata(conn, item_id=iid)
+        n += clear_placeholder_userdata_conflicts(conn, iid)
     return n
+
+
+def prepare_library_deletes(conn: sqlite3.Connection) -> dict[str, int]:
+    """Proactive hygiene before any in-app delete (maintenance / sanitize-all)."""
+    created = ensure_userdata_detach_placeholder(conn)
+    return {
+        "placeholder_created": int(created),
+        "userdata_deduped": dedupe_userdata(conn),
+        "userdata_sanitized": sanitize_userdata(conn),
+    }
 
 
 def trim_missing_media_baseitems(conn: sqlite3.Connection) -> int:

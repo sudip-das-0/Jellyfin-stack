@@ -98,11 +98,12 @@ trim_sqlite() {
     echo "Removed ${orphan_ud} orphan UserData row(s)."
   fi
 
-  placeholder=$(sqlite3 "$DB" "SELECT COUNT(*) FROM BaseItems WHERE Type='PLACEHOLDER';")
+  # Legacy typo rows only — keep Jellyfin's virtual detach folder (all-zeroes GUID).
+  placeholder=$(sqlite3 "$DB" "SELECT COUNT(*) FROM BaseItems WHERE Type='PLACEHOLDER' AND Id != '00000000-0000-0000-0000-000000000001';")
   if [[ "$placeholder" -gt 0 ]]; then
-    sqlite3 "$DB" "DELETE FROM UserData WHERE ItemId IN (SELECT Id FROM BaseItems WHERE Type='PLACEHOLDER');"
-    sqlite3 "$DB" "DELETE FROM BaseItems WHERE Type='PLACEHOLDER';"
-    echo "Removed ${placeholder} PLACEHOLDER item(s)."
+    sqlite3 "$DB" "DELETE FROM UserData WHERE ItemId IN (SELECT Id FROM BaseItems WHERE Type='PLACEHOLDER' AND Id != '00000000-0000-0000-0000-000000000001');"
+    sqlite3 "$DB" "DELETE FROM BaseItems WHERE Type='PLACEHOLDER' AND Id != '00000000-0000-0000-0000-000000000001';"
+    echo "Removed ${placeholder} legacy PLACEHOLDER item(s)."
   fi
 
   jellyfin_db_offline_maintenance

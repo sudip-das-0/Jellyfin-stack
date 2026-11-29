@@ -18,9 +18,9 @@ from jellyfin_db_lib import (  # noqa: E402
     finish_delete,
     media_library_mount_healthy,
     prepare_items_for_delete,
+    prepare_library_deletes,
     purge_delete_ghosts,
     purge_empty_seasons,
-    sanitize_userdata,
 )
 
 LOG = STALL_LOG_DIR / "jellyfin-delete-guard.log"
@@ -89,9 +89,12 @@ def main() -> int:
     conn = connect()
     try:
         if args.sanitize_all:
-            n = sanitize_userdata(conn)
-            if n:
-                log(f"sanitize-all: removed {n} corrupt UserData row(s)")
+            stats = prepare_library_deletes(conn)
+            if any(stats.values()):
+                log(
+                    "sanitize-all: "
+                    + " ".join(f"{k}={v}" for k, v in sorted(stats.items()) if v)
+                )
 
         if args.prepare and args.item_id:
             n = prepare_items_for_delete(conn, args.item_id)

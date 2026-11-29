@@ -18,11 +18,12 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "lib"))
 from arr_common import SCRIPTS_ROOT  # noqa: E402
 from jellyfin_db_lib import (  # noqa: E402
     db,
+    ensure_userdata_detach_placeholder,
     extract_webhook_targets,
     finish_delete,
     prepare_items_for_delete,
     safe_media_path,
-    sanitize_userdata,
+    dedupe_userdata,
     webhook_event,
 )
 
@@ -51,9 +52,10 @@ def _periodic_sanitize(conn) -> None:
     now = time.monotonic()
     if now - _last_sanitize < SANITIZE_INTERVAL_SEC:
         return
-    n = sanitize_userdata(conn)
-    if n:
-        log(f"periodic sanitize removed {n} UserData row(s)")
+    ensure_userdata_detach_placeholder(conn)
+    deduped = dedupe_userdata(conn)
+    if deduped:
+        log(f"periodic dedupe removed {deduped} duplicate UserData row(s)")
     _last_sanitize = now
 
 
@@ -70,7 +72,7 @@ def run_db_guard(body: bytes) -> None:
         if event == "PlaybackStart" and item_ids:
             n = prepare_items_for_delete(conn, item_ids)
             if n:
-                log(f"PlaybackStart sanitized {n} UserData row(s)")
+                log(f"PlaybackStart prepare-for-delete {n} UserData change(s)")
             return
 
         targets = [("id", i, {"item_id": i}) for i in item_ids]
