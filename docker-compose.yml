@@ -106,15 +106,15 @@ services:
   glances:
     image: nicolargo/glances:latest-full
     container_name: glances
+    network_mode: host
     pid: host
     volumes:
       - /var/run/docker.sock:/var/run/docker.sock:ro
       - /etc/os-release:/etc/os-release:ro
+      - ./config/glances.conf:/etc/glances/glances.conf:ro
     environment:
       GLANCES_OPT: "-w"
       TZ: Asia/Kolkata
-    ports:
-      - "61208:61208"
     restart: unless-stopped
 
   homarr:

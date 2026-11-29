@@ -158,25 +158,16 @@ vheight() {
     -select_streams v:0 -show_entries stream=height -of csv=p=0 2>/dev/null
 }
 audio_map_args() {
-  docker exec jellyfin /usr/lib/jellyfin-ffmpeg/ffprobe -v error -i "$1" \
-    -select_streams a -show_entries stream=index:stream_tags=language \
-    -of csv=p=0 2>/dev/null | python3 -c "
+  LG_AUDIO_PICK_PATH="$src" docker exec jellyfin /usr/lib/jellyfin-ffmpeg/ffprobe -v error -i "$1" \
+    -select_streams a -show_entries stream=index:stream_tags=language:stream_tags=title \
+    -of json 2>/dev/null | python3 -c "
+import json, os, sys
 from arr_common import load_media_lang_policy
-import sys
 mlp = load_media_lang_policy()
-rows = []
-for line in sys.stdin:
-    line = line.strip()
-    if not line:
-        continue
-    parts = line.split(',')
-    idx = int(parts[0])
-    lang = parts[1] if len(parts) > 1 else ''
-    if not mlp.allowed(lang):
-        continue
-    rows.append((mlp.priority(lang), idx))
-rows.sort()
-print(' '.join(f'-map 0:{idx}' for _, idx in rows))
+data = json.load(sys.stdin)
+path = os.environ.get('LG_AUDIO_PICK_PATH', '')
+idxs = mlp.pick_audio_stream_indexes(data.get('streams') or [], media_path=path)
+print(' '.join(f'-map 0:{i}' for i in idxs))
 "
 }
 audio_count() {
@@ -267,15 +258,13 @@ if [[ -z "$AUDIO_MAPS" ]]; then
     remove_torrent_originals "$SOURCE_INODE" "$src" "$SOURCE_SIZE"
     exit 0
   fi
-  first_a_idx=$(docker exec jellyfin /usr/lib/jellyfin-ffmpeg/ffprobe -v error "$cin" \
-    -select_streams a:0 -show_entries stream=index -of csv=p=0 2>/dev/null | head -1 | tr -d '[:space:]')
-  if [[ -n "$first_a_idx" ]]; then
-    AUDIO_MAPS="-map 0:${first_a_idx}"
-    log "remux: no tagged en/ja/ko/hi/bn audio; using first audio track for $src"
-  else
-    log "skip (no audio streams): $src"
+  if [[ "$acount" -ge 1 ]]; then
+    log "skip (no allowed audio track — need en/ja/ko/hi/bn tag or title; re-grab English release): $src"
+    mark_permanent_skip
     exit 0
   fi
+  log "skip (no audio streams): $src"
+  exit 0
 fi
 max_h="${LG_TV_MAX_HEIGHT:-0}"
 if [[ "$max_h" =~ ^[0-9]+$ && "$max_h" -gt 0 ]]; then

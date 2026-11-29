@@ -94,6 +94,176 @@ def priority(lang: str) -> int:
     return AUDIO_PRIORITY.get(normalize(lang), 99)
 
 
+# Explicit non-allowed audio tags (remux must not pick these).
+AUDIO_DISALLOWED = frozenset(
+    {
+        "deu",
+        "ger",
+        "german",
+        "fra",
+        "fre",
+        "french",
+        "spa",
+        "es",
+        "spanish",
+        "ita",
+        "it",
+        "italian",
+        "por",
+        "pt",
+        "portuguese",
+        "rus",
+        "ru",
+        "russian",
+        "pol",
+        "pl",
+        "polish",
+        "dut",
+        "nld",
+        "dutch",
+        "tur",
+        "tr",
+        "turkish",
+        "ara",
+        "ar",
+        "arabic",
+        "zho",
+        "chi",
+        "zh",
+        "chinese",
+        "vie",
+        "vi",
+        "vietnamese",
+        "swe",
+        "sv",
+        "swedish",
+        "nor",
+        "no",
+        "norwegian",
+        "dan",
+        "da",
+        "danish",
+        "fin",
+        "fi",
+        "finnish",
+        "ces",
+        "cs",
+        "czech",
+        "hun",
+        "hu",
+        "hungarian",
+        "ron",
+        "ro",
+        "romanian",
+        "ukr",
+        "uk",
+        "ukrainian",
+        "ell",
+        "el",
+        "greek",
+        "heb",
+        "he",
+        "hebrew",
+    }
+)
+
+_AUDIO_TITLE_ENGLISH = re.compile(r"\b(english|en-us|en-gb|eng)\b", re.I)
+_AUDIO_TITLE_ALLOWED = re.compile(
+    r"\b(japanese|jpn|korean|kor|hindi|hin|bengali|ben|bangla)\b", re.I
+)
+_EU_MULTI_RELEASE = re.compile(
+    r"(?i)(REMUX|MULTI[\s._-]?AUDIO|HDCLUB|BLURAY[\s._-]?C\.?E|COMPLETE)"
+)
+
+
+def audio_disallowed(lang: str) -> bool:
+    return normalize(lang) in AUDIO_DISALLOWED
+
+
+def _is_anime_media_path(media_path: str) -> bool:
+    p = (media_path or "").replace("\\", "/").lower()
+    return "/anime/" in p or "/media/anime/" in p
+
+
+def _audio_track_score(lang: str, title: str, *, index: int, eu_multi: bool) -> int:
+    """Lower is better; 9999 = never pick."""
+    lang_n = normalize(lang)
+    title = title or ""
+    if audio_disallowed(lang_n) or _SUBTITLE_TITLE_FOREIGN.search(title):
+        return 9999
+    if allowed(lang_n):
+        return priority(lang_n) * 10 + index
+    if _AUDIO_TITLE_ENGLISH.search(title):
+        return 5 + index
+    if _AUDIO_TITLE_ALLOWED.search(title):
+        return 12 + index
+    if not lang_n:
+        score = 40 + index
+        # EU REMUXes often list local dub first, English second — both untagged.
+        if eu_multi and index >= 1:
+            score -= 8
+        return score
+    return 9999
+
+
+def pick_audio_stream_indexes(
+    streams: list[dict], *, media_path: str = ""
+) -> list[int]:
+    """
+    Pick audio stream indexes for LG remux (-map 0:N …).
+    Tagged en/ja/ko/hi/bn win; untagged tracks use title/heuristics; never pick known foreign tags.
+    """
+    anime = _is_anime_media_path(media_path)
+    eu_multi = bool(_EU_MULTI_RELEASE.search(media_path or ""))
+    tagged: list[tuple[int, int]] = []
+    fallback: list[tuple[int, int]] = []
+
+    for stream in streams:
+        ct = stream.get("codec_type")
+        if ct is not None and ct != "audio":
+            continue
+        tags = stream.get("tags") or {}
+        lang = tags.get("language") or tags.get("LANGUAGE") or ""
+        title = tags.get("title") or tags.get("TITLE") or ""
+        idx = stream.get("index")
+        if idx is None:
+            continue
+        idx = int(idx)
+        lang_n = normalize(lang)
+        if lang_n in ("und", "undefined", "unknown"):
+            lang_n = ""
+        if allowed(lang_n) and not audio_disallowed(lang_n):
+            tagged.append((priority(lang_n), idx))
+            continue
+        score = _audio_track_score(lang, title, index=idx, eu_multi=eu_multi)
+        if score < 9999:
+            fallback.append((score, idx))
+
+    if tagged:
+        tagged.sort()
+        return [idx for _, idx in tagged]
+
+    if not fallback:
+        if anime:
+            for stream in streams:
+                ct = stream.get("codec_type")
+                if ct is not None and ct != "audio":
+                    continue
+                idx = stream.get("index")
+                if idx is not None:
+                    return [int(idx)]
+        return []
+
+    fallback.sort(key=lambda row: (row[0], row[1]))
+    best_score, best_idx = fallback[0]
+    if anime:
+        return [best_idx]
+    # Movies/series: require tagged language, English/allowed title, or EU REMUX 2nd-track heuristic.
+    if best_score >= 35:
+        return []
+    return [best_idx]
+
+
 def subtitle_allowed(lang: str) -> bool:
     return normalize(lang) in SUBTITLE_ALLOWED
 

@@ -21,6 +21,8 @@ load_stack_env_file(ROOT / ".env", override=True)
 HOMARR_URL = os.environ.get("HOMARR_URL", "http://127.0.0.1:7575").rstrip("/")
 LAN_IP = os.environ.get("HOMARR_LAN_IP", "192.168.0.175")
 BOARD_NAME = os.environ.get("HOMARR_BOARD_NAME", "Media-stack")
+# Glances uses host networking; Homarr reaches it via the host gateway, not the bridge DNS name.
+GLANCES_URL = os.environ.get("HOMARR_GLANCES_URL", "http://host.docker.internal:61208").rstrip("/")
 
 APP_SPECS = [
     ("Jellyfin", "http://{lan}:8096", "jellyfin"),
@@ -33,6 +35,17 @@ APP_SPECS = [
 ]
 
 ICON = "https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/png/{icon}.png"
+HOMARR_DB = ROOT / "homarr" / "appdata" / "db" / "db.sqlite"
+
+SYSTEM_RESOURCES_OPTIONS = {
+    "refreshInterval": "10",
+    "hasShadow": True,
+    "resourceLayout": "vertical",
+    "subresourceLayout": "grid",
+    "visibleCharts": ["cpu", "memory", "network"],
+    "labelDisplayMode": "textWithIcon",
+    "diskDisplayMode": "percentage",
+}
 
 
 def http_json(
@@ -196,9 +209,44 @@ def read_keys() -> dict[str, str]:
     }
 
 
+def homarr_sqlite(sql: str) -> None:
+    """Homarr DB is root-owned inside the container; patch via a short-lived Alpine sidecar."""
+    appdata = ROOT / "homarr" / "appdata"
+    if not (appdata / "db" / "db.sqlite").is_file():
+        raise RuntimeError(f"Homarr DB missing at {appdata}/db/db.sqlite")
+    esc = sql.replace("'", "'\"'\"'")
+    subprocess.run(
+        [
+            "docker",
+            "run",
+            "--rm",
+            "-v",
+            f"{appdata}:/data:rw",
+            "alpine:3.20",
+            "sh",
+            "-c",
+            f"apk add --no-cache sqlite >/dev/null && sqlite3 /data/db/db.sqlite '{esc}'",
+        ],
+        check=True,
+    )
+
+
+def integration_ensure_url(api_key: str, name: str, url: str) -> None:
+    integrations = trpc(api_key, "integration.all")
+    match = next((i for i in integrations if i.get("name") == name), None)
+    if not match or (match.get("url") or "").rstrip("/") == url.rstrip("/"):
+        return
+    try:
+        rest(api_key, "PATCH", f"/api/integrations/{match['id']}", {"url": url})
+    except RuntimeError:
+        homarr_sqlite(f"UPDATE integration SET url = '{url}' WHERE id = '{match['id']}'")
+    print(f"Updated integration {name!r} url -> {url}", file=sys.stderr)
+
+
 def integration_create(api_key: str, name: str, kind: str, url: str, secrets: list[dict]) -> str:
     existing = {i["name"]: i["id"] for i in trpc(api_key, "integration.all")}
     if name in existing:
+        integration_ensure_url(api_key, name, url)
         return existing[name]
     res = trpc(
         api_key,
@@ -246,6 +294,28 @@ def ensure_board(api_key: str) -> str:
                     print(f"Note: keep board name {b['name']!r} (rename to {BOARD_NAME!r} rejected)", file=sys.stderr)
             return bid
     raise RuntimeError("No Homarr board found — create one in the UI first")
+
+
+def patch_system_resources_widget(api_key: str, board_id: str) -> None:
+    """Keep systemResources charts meaningful (host WiFi, not container bridge)."""
+    board = trpc(api_key, "board.getBoardByName", {"name": BOARD_NAME})
+    if board.get("id") != board_id:
+        return
+    widgets = [i for i in board.get("items", []) if i.get("kind") == "systemResources"]
+    if not widgets:
+        return
+    wrapped = {"json": SYSTEM_RESOURCES_OPTIONS}
+    for widget in widgets:
+        try:
+            rest(
+                api_key,
+                "PATCH",
+                f"/api/boards/{board_id}/items/{widget['id']}/options",
+                {"options": SYSTEM_RESOURCES_OPTIONS},
+            )
+        except RuntimeError:
+            opts = json.dumps(wrapped).replace("'", "''")
+            homarr_sqlite(f"UPDATE item SET options = '{opts}' WHERE id = '{widget['id']}'")
 
 
 def add_widget(
@@ -325,10 +395,10 @@ def main() -> int:
     }
 
     try:
-        urllib.request.urlopen("http://127.0.0.1:61208/", timeout=2)
-        integ["glances"] = integration_create(api_key, "Glances", "glances", "http://glances:61208", [])
+        urllib.request.urlopen("http://127.0.0.1:61208/api/4/status", timeout=2)
+        integ["glances"] = integration_create(api_key, "Glances", "glances", GLANCES_URL, [])
     except OSError:
-        print("Note: start glances in compose for host CPU/RAM charts", file=sys.stderr)
+        print("Note: start glances in compose for host CPU/RAM/network charts", file=sys.stderr)
 
     lan = LAN_IP
     apps = [ensure_app(api_key, name, href.format(lan=lan), icon) for name, href, icon in APP_SPECS]
@@ -338,6 +408,11 @@ def main() -> int:
         rest(api_key, "PATCH", f"/api/boards/{board_id}/home", {})
     except RuntimeError:
         pass
+
+    try:
+        patch_system_resources_widget(api_key, board_id)
+    except RuntimeError as exc:
+        print(f"Note: could not patch systemResources widget: {exc}", file=sys.stderr)
 
     add_widget(api_key, board_id, "dockerContainers", 12, 5)
     if "glances" in integ:

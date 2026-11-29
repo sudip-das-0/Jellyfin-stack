@@ -6,9 +6,15 @@ import urllib.parse
 import urllib.request
 from pathlib import Path
 
-from arr_common import JELLYFIN_MNT, JELLYFIN_URL, MEDIA_ROOT
+from arr_common import JELLYFIN_MNT, JELLYFIN_URL, MEDIA_ROOT, load_media_lang_policy
 from jellyfin_api import api_key, jellyfin_json
 from jellyfin_db_lib import db, lookup_ids_by_path
+from sidecar_lapse_health import (
+    ensure_pre_lapse_backup,
+    is_lapse_corrupted_srt,
+    read_srt_text,
+    restore_source_candidates,
+)
 
 
 def host_path_to_jellyfin_media(path: Path | str) -> str:
@@ -32,9 +38,9 @@ def media_path_to_video(media_path: str) -> Path | None:
     if not media_path:
         return None
     if media_path.startswith("/media/"):
-        host = JELLYFIN_MNT / media_path[len("/media/") :]
+        host = JELLYFIN_MNT / "media" / media_path[len("/media/") :]
     elif media_path.startswith("/data/media/"):
-        host = JELLYFIN_MNT / media_path[len("/data/media/") :]
+        host = JELLYFIN_MNT / media_path[len("/data/") :]
     else:
         host = Path(media_path)
     return host if host.is_file() else None
@@ -116,14 +122,49 @@ def jellyfin_refresh_folder_for_video(video: Path) -> None:
         pass
 
 
+def _rollback_corrupt_lapse_sidecar(
+    video: Path, sidecar: Path, pre_sync_text: str | None
+) -> bool:
+    """Restore a clean sidecar after LAPSE wrote stacked cues."""
+    import shutil
+
+    if pre_sync_text and not is_lapse_corrupted_srt(pre_sync_text):
+        try:
+            sidecar.write_text(pre_sync_text, encoding="utf-8")
+            return True
+        except OSError:
+            pass
+    for src in restore_source_candidates(video):
+        if src == sidecar:
+            continue
+        try:
+            shutil.copy2(src, sidecar)
+            return True
+        except OSError:
+            continue
+    return False
+
+
 def lapse_sync_after_subtitle(
     video: Path, *, timeout: int = 900, refresh_wait: float = 8.0
 ) -> bool:
     """Pick up the sidecar in Jellyfin; attempt LAPSE once; refresh again for the UI.
 
-    Return value is LAPSE success only. Jellyfin is refreshed before and after LAPSE
-    even when lookup or sync fails, so external ``.eng.srt`` should still show up.
+    Returns True only when LAPSE succeeds and the sidecar is not LAPSE-corrupted.
+    A corrupt result is rolled back to the pre-sync text or ``.srt.unsynced`` backup.
     """
+    mlp = load_media_lang_policy()
+    sidecar = mlp.canonical_sidecar_path(video)
+    pre_sync_text: str | None = None
+    if sidecar.is_file():
+        try:
+            pre_sync_text = read_srt_text(sidecar)
+        except OSError:
+            pre_sync_text = None
+    if pre_sync_text and is_lapse_corrupted_srt(pre_sync_text):
+        return False
+    ensure_pre_lapse_backup(video, sidecar=sidecar)
+
     jellyfin_refresh_folder_for_video(video)
     ok = False
     try:
@@ -135,4 +176,13 @@ def lapse_sync_after_subtitle(
             ok = isinstance(result, dict) and bool(result.get("Success"))
     finally:
         jellyfin_refresh_folder_for_video(video)
+
+    if sidecar.is_file():
+        try:
+            after = read_srt_text(sidecar)
+        except OSError:
+            after = ""
+        if is_lapse_corrupted_srt(after):
+            _rollback_corrupt_lapse_sidecar(video, sidecar, pre_sync_text)
+            return False
     return ok

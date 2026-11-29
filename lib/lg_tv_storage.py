@@ -83,17 +83,9 @@ def gib_from_size(path: str, duration_sec: float | None) -> float | None:
     return gib_per_hour(size, duration_sec)
 
 
-def audio_maps(streams, mlp) -> str:
-    rows = []
-    for s in streams:
-        if s.get("codec_type") != "audio":
-            continue
-        lang = (s.get("tags") or {}).get("language", "")
-        if not mlp.allowed(lang):
-            continue
-        rows.append((mlp.priority(lang), s.get("index", 0)))
-    rows.sort()
-    return " ".join(f"-map 0:{idx}" for _, idx in rows)
+def audio_maps(streams, mlp, *, media_path: str = "") -> str:
+    idxs = mlp.pick_audio_stream_indexes(streams, media_path=media_path)
+    return " ".join(f"-map 0:{idx}" for idx in idxs)
 
 
 def is_lg_friendly(
@@ -121,7 +113,7 @@ def is_lg_friendly(
     ach = a0.get("channels", 0)
     scount = len(subs)
     acount = len(audios)
-    maps = audio_maps(streams, mlp)
+    maps = audio_maps(streams, mlp, media_path=path)
 
     if not maps:
         return vcodec == "h264" and acodec == "aac" and ach == 2 and scount == 0

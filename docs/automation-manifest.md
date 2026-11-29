@@ -35,6 +35,8 @@ Single map of **what runs automatically** vs **manual/archive**. Live repo: `/mn
 | LG top-up | `lg-tv/lg-tv-topup-queue.sh` → `lg-tv-queue-unoptimized.sh` |
 | Episode images | `jellyfin/jellyfin-refresh-episode-images.py`, `jellyfin-process-episode-image-refresh.sh` |
 | Movie subs queue | `maintenance/process-movie-subtitle-queue.sh` → `download-movie-subs-yify.py` |
+| LAPSE corrupt sidecars | `maintenance/repair-lapse-corrupt-sidecars.py` (--limit 25; restore or delete bad `.eng.srt`, prune `.bad-lapse-*`/corrupt `.bak`) |
+| Reseed sidecars (no backup) | `maintenance/process-reseed-english-sidecar.py` → subf2m/YIFY/subliminal + LAPSE |
 | LAPSE queue | `maintenance/process-lapse-sync-queue.sh` |
 | Season completeness | `maintenance/series-season-completeness.py` (+ optional sonarr search helpers) |
 

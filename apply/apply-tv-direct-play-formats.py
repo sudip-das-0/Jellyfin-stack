@@ -23,6 +23,7 @@ SCORES = {
     "TV Direct Play - HEVC": -1000,
     "TV Direct Play - Surround": -750,
     "TV Direct Play - French Only": -600,
+    "TV Direct Play - German Only": -600,
 }
 
 # Prefer releases with Japanese audio; minFormatScore requires Japanese track in the file.
@@ -170,6 +171,27 @@ FORMATS = [
                         "name": "value",
                         "label": "Regular Expression",
                         "value": "(VOSTFR|\\bVFQ\\b|\\bVFO\\b|FRENCH(?!.*\\bENG\\b))",
+                        "type": "textbox",
+                    }
+                ],
+            }
+        ],
+    },
+    {
+        "name": "TV Direct Play - German Only",
+        "includeCustomFormatWhenRenaming": False,
+        "specifications": [
+            {
+                "name": "German dub / sync",
+                "implementation": "ReleaseTitleSpecification",
+                "negate": False,
+                "required": False,
+                "fields": [
+                    {
+                        "order": 0,
+                        "name": "value",
+                        "label": "Regular Expression",
+                        "value": "(\\bGERMAN\\b|\\bGER\\b(?!MAN)|\\bDEUTSCH\\b|\\bDUBBED?\\b(?!.*\\bENG\\b)|\\bSYNCHRO\\b|GER\\.?(SYNC|DUB))",
                         "type": "textbox",
                     }
                 ],

@@ -97,6 +97,10 @@ maint_run jellyfin-episode-image-queue 120 \
   "${JF_SCRIPTS}/jellyfin-process-episode-image-refresh.sh" || true
 maint_run movie-subtitle-queue 300 \
   "${MAINT_DIR}/process-movie-subtitle-queue.sh" || true
+maint_run repair-lapse-corrupt-sidecars 900 \
+  /usr/bin/python3 "${MAINT_DIR}/repair-lapse-corrupt-sidecars.py" --limit 25 || true
+maint_run reseed-english-sidecar 600 \
+  /usr/bin/python3 "${MAINT_DIR}/process-reseed-english-sidecar.py" || true
 maint_run lapse-sync-after-sub 600 \
   "${MAINT_DIR}/process-lapse-sync-queue.sh" || true
 if ! timeout 300 /usr/bin/python3 "${MAINT_DIR}/series-season-completeness.py"; then

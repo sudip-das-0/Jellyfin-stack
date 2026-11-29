@@ -122,6 +122,9 @@ def install_srt(video: Path, srt_bytes: bytes) -> Path:
     mlp = load_media_lang_policy()
     dest = mlp.canonical_sidecar_path(video)
     dest.write_bytes(srt_bytes)
+    unsynced = video.with_suffix(".srt.unsynced")
+    if not unsynced.is_file():
+        unsynced.write_bytes(srt_bytes)
     return dest
 
 
