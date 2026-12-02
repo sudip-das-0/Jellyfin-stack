@@ -1,53 +1,102 @@
 #!/usr/bin/env bash
-# Control the Jellyfin + *arr Docker stack (compose in /mnt/jellyfin/scripts).
+# jf / jellyfin — toggle or control the *arr + Jellyfin compose stack.
 set -euo pipefail
-# shellcheck source=stack-paths.sh
-source "$(cd "$(dirname "$0")/../.." && pwd)/lib/stack-paths.sh"
-cmd="${1:-help}"
+
+source_stack_paths() {
+  local p script_dir
+  script_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+  for p in "${SCRIPTS_ROOT:-/mnt/jellyfin/scripts}/lib/stack-paths.sh" \
+           "${script_dir}/../../lib/stack-paths.sh"; do
+    if [[ -f "$p" ]]; then
+      # shellcheck source=/dev/null
+      source "$p"
+      return 0
+    fi
+  done
+  echo "jf: stack-paths.sh not found (mount jellyfin SSD?)" >&2
+  exit 1
+}
+
+source_stack_paths
+# shellcheck source=../../host/jellyfin-drive-lib.sh
+source "${HOST_DIR}/jellyfin-drive-lib.sh"
+
+cmd="${1:-toggle}"
 shift || true
 
-run_compose() {
-  if ! mountpoint -q "$JELLYFIN_MNT"; then
-    echo "jellyfin: $JELLYFIN_MNT is not mounted — plug in the jellyfin SSD" >&2
+require_mount() {
+  mountpoint -q "$JELLYFIN_MNT" 2>/dev/null || {
+    echo "jf: $JELLYFIN_MNT not mounted" >&2
     exit 1
+  }
+}
+
+stack_is_running() {
+  require_mount
+  stack_compose ps --status running -q 2>/dev/null | grep -q .
+}
+
+cmd_up() {
+  jf_stack_clear_paused
+  jellyfin_prepare_volume || exit 1
+  if stack_is_running; then
+    echo "jf: up"
+    stack_compose ps
+    return 0
   fi
-  stack_compose "$@"
+  echo "jf: up"
+  stack_compose up -d
+  stack_compose ps
+}
+
+cmd_down() {
+  require_mount
+  jf_stack_set_paused
+  if ! stack_is_running; then
+    echo "jf: down"
+    return 0
+  fi
+  echo "jf: down"
+  stack_compose stop
+}
+
+cmd_toggle() {
+  if stack_is_running; then
+    cmd_down
+  else
+    cmd_up
+  fi
+}
+
+usage() {
+  cat <<'EOF'
+Usage: jf [command]
+
+  (no command)       toggle up ↔ down
+  start, up          compose up -d
+  stop, down         compose stop
+  toggle             same as bare jf
+  status             compose ps
+  restart [svc]      compose restart
+  logs [svc|all]     follow logs
+  pull [svc]         compose pull
+EOF
 }
 
 case "$cmd" in
-  start|up) run_compose up -d ;;
-  stop) run_compose stop ;;
-  restart) run_compose restart "$@" ;;
-  status) run_compose ps ;;
+  start|up) cmd_up ;;
+  stop|down) cmd_down ;;
+  toggle|"") cmd_toggle ;;
+  status|ps) require_mount; stack_compose ps ;;
+  restart) require_mount; stack_compose restart "$@" ;;
   logs)
-    if [[ "${1:-}" == "all" ]]; then
-      run_compose logs -f
-    else
-      run_compose logs -f "${1:-jellyfin}"
-    fi
+    require_mount
+    [[ "${1:-}" == "all" ]] && stack_compose logs -f || stack_compose logs -f "${1:-jellyfin}"
     ;;
-  pull) run_compose pull "$@" ;;
-  help|-h|--help)
-    cat <<'EOF'
-Usage: jellyfin <command>
-  start              docker compose up -d
-  stop               docker compose stop
-  restart [service]  compose restart
-  status             compose ps
-  logs [service]     follow logs (default jellyfin; use 'all')
-  pull [service]     compose pull
-EOF
-    ;;
-  media)
-    case "${1:-}" in
-      start) run_compose up -d ;;
-      stop) run_compose stop ;;
-      status) run_compose ps ;;
-      *) echo "Usage: jellyfin media {start|stop|status}" >&2; exit 1 ;;
-    esac
-    ;;
+  pull) require_mount; stack_compose pull "$@" ;;
+  help|-h|--help) usage ;;
   *)
-    echo "Unknown command: $cmd (try: jellyfin help)" >&2
+    echo "jf: unknown command: $cmd (jf help)" >&2
     exit 1
     ;;
 esac

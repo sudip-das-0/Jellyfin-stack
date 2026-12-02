@@ -47,15 +47,15 @@ restore_stack() {
 
 restore_if_needed() {
   local prev="$1"
+  if jf_stack_user_paused; then
+    return 0
+  fi
   if [[ "$prev" != "healthy" ]]; then
     log "SSD ready — restoring media stack"
     restore_stack
     return
   fi
-  jellyfin_download_stack_down || return 0
-  heal_rate_limited && return 0
-  log "mount healthy but download stack down — healing"
-  restore_stack
+  # While mount stays healthy, stack stays down until jf start (no boot/crash auto-heal).
 }
 
 prev=$(read_state)

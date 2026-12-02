@@ -110,13 +110,12 @@ jellyfin status         # docker compose ps
 jellyfin logs           # follow Jellyfin logs only (Ctrl+C)
 jellyfin logs all       # follow all services
 
-jellyfin media start    # same as jellyfin start
-jellyfin media stop     # same as jellyfin stop
-jellyfin media status   # same as jellyfin status
+jf                      # toggle start/stop (pauses drive-guard while stopped)
+jellyfin start|stop|status
 jellyfin help
 ```
 
-**On boot:** `media-stack.service` (user systemd) runs `docker compose up -d` after Docker is up. Requires user linger (`loginctl enable-linger "$USER"`). Each container also has `restart: unless-stopped` as a backup if Docker starts before the user session.
+**On boot:** Stack does **not** auto-start (`media-stack.service` disabled, compose `restart: "no"`). Use **`jf`** after login to bring it up.
 
 ---
 
@@ -136,20 +135,16 @@ docker compose logs -f qbittorrent
 
 ---
 
-## Boot auto-start
+## Boot (manual start)
 
-All stack containers start at login/boot via:
-
-- User systemd: **`~/.config/systemd/user/media-stack.service`** → `docker compose up -d` in `/mnt/jellyfin/scripts`
-- User linger: **`loginctl enable-linger "$USER"`** (so the user service runs without an active desktop session)
-- Docker **`restart: unless-stopped`** on each service (containers come back if Docker restarts)
+After reboot, run **`jf`** (toggle up) or **`jf start`** — nothing starts automatically.
 
 ```bash
-systemctl --user status media-stack.service
-systemctl --user start media-stack.service    # same as jellyfin start
-systemctl --user stop media-stack.service     # stops via compose stop
-systemctl --user enable media-stack.service   # start on boot
+jf          # up if down, down if up
+jf status
 ```
+
+Optional boot auto-start (off by default): `systemctl --user enable media-stack.service`
 
 ---
 
@@ -361,7 +356,7 @@ cat /sys/devices/pci0000:00/0000:00:1f.0/PNP0C09:00/VPC2004:00/conservation_mode
 
 **Already in good shape**
 
-- Stack starts on boot (`media-stack.service` + Docker restart policies).
+- Stack starts only when you run `jf` / `jf start` (no boot unit; compose `restart: "no"`).
 - `jellyfin start` / `stop` = full stack.
 - Seerr + Jellyfin 12 sign-in, playback tuning (Intel QSV + HW decode for HEVC/VP9).
 - Media on 2 TB drive; downloads not filling internal SSD.
@@ -380,7 +375,7 @@ docker ps
 df -h / /mnt/jellyfin
 mount | grep jellyfin
 hostname -I
-jellyfin media status
+jf status
 # uses QBIT_USER / QBIT_PASS from /mnt/jellyfin/scripts/.env (source stack-paths.sh or export manually)
 curl -s -u "${QBIT_USER}:${QBIT_PASS}" http://127.0.0.1:8080/api/v2/torrents/info | python3 -c "import json,sys; print('torrents:', len(json.load(sys.stdin)))"
 ```

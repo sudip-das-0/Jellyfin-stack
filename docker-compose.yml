@@ -15,7 +15,7 @@ services:
       - ${ARR_CONFIG_ROOT:-/home/sonai/arr/config}/prowlarr:/config
     ports:
       - "9696:9696"
-    restart: unless-stopped
+    restart: "no"
 
   qbittorrent:
     image: lscr.io/linuxserver/qbittorrent:latest
@@ -44,7 +44,7 @@ services:
       timeout: 15s
       retries: 2
       start_period: 45s
-    restart: unless-stopped
+    restart: "no"
 
   radarr:
     image: lscr.io/linuxserver/radarr:latest
@@ -61,7 +61,7 @@ services:
       - /mnt/jellyfin/scripts:/data/stack-scripts:ro
     ports:
       - "7878:7878"
-    restart: unless-stopped
+    restart: "no"
     depends_on:
       - prowlarr
       - qbittorrent
@@ -81,7 +81,7 @@ services:
       - /mnt/jellyfin/scripts:/data/stack-scripts:ro
     ports:
       - "8989:8989"
-    restart: unless-stopped
+    restart: "no"
     depends_on:
       - prowlarr
       - qbittorrent
@@ -98,7 +98,7 @@ services:
       - /mnt/jellyfin/media:/data/media
     ports:
       - "6767:6767"
-    restart: unless-stopped
+    restart: "no"
     depends_on:
       - radarr
       - sonarr
@@ -115,7 +115,7 @@ services:
     environment:
       GLANCES_OPT: "-w"
       TZ: Asia/Kolkata
-    restart: unless-stopped
+    restart: "no"
 
   homarr:
     image: ghcr.io/homarr-labs/homarr:latest
@@ -130,7 +130,7 @@ services:
       SECRET_ENCRYPTION_KEY: ${HOMARR_SECRET_ENCRYPTION_KEY:?set HOMARR_SECRET_ENCRYPTION_KEY in .env}
     extra_hosts:
       - "host.docker.internal:host-gateway"
-    restart: unless-stopped
+    restart: "no"
 
   jellyseerr:
     # Seerr v3+ — Jellyfin 12–compatible auth
@@ -147,7 +147,7 @@ services:
       - "host.docker.internal:host-gateway"
     dns:
       - 1.1.1.1
-    restart: unless-stopped
+    restart: "no"
 
   jellyfin:
     image: jellyfin/jellyfin:latest
@@ -165,4 +165,4 @@ services:
       - /mnt/jellyfin/jellyfin/config:/config
       - /mnt/jellyfin/jellyfin/cache:/cache
       - /mnt/jellyfin/media:/media
-    restart: unless-stopped
+    restart: "no"

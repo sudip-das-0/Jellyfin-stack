@@ -8,9 +8,25 @@ _jellyfin_drive_lib="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 source "${_jellyfin_drive_lib}/../lib/stack-paths.sh"
 unset _jellyfin_drive_lib
 
-JELLYFIN_GUARD_CONTAINERS=(qbittorrent sonarr radarr jellyfin)
-JELLYFIN_STACK_CONTAINERS=(qbittorrent sonarr radarr prowlarr bazarr jellyseerr jellyfin)
+JELLYFIN_GUARD_CONTAINERS=(qbittorrent sonarr radarr jellyfin homarr glances)
+JELLYFIN_STACK_CONTAINERS=(
+  qbittorrent sonarr radarr prowlarr bazarr jellyseerr jellyfin homarr glances
+)
 JELLYFIN_ENSURE_MOUNT="${HOST_DIR}/ensure-jellyfin-media-mount.sh"
+JF_STACK_PAUSE_FILE="${JF_STACK_PAUSE_FILE:-${HOME}/arr/jellyfin-drive-guard/user-paused.stack}"
+
+jf_stack_user_paused() {
+  [[ -f "$JF_STACK_PAUSE_FILE" ]]
+}
+
+jf_stack_set_paused() {
+  mkdir -p "$(dirname "$JF_STACK_PAUSE_FILE")"
+  date -Iseconds >"$JF_STACK_PAUSE_FILE"
+}
+
+jf_stack_clear_paused() {
+  rm -f "$JF_STACK_PAUSE_FILE"
+}
 
 jellyfin_mount_ssd() {
   if mountpoint -q "$JELLYFIN_MNT" 2>/dev/null; then

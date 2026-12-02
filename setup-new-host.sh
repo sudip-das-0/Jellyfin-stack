@@ -86,7 +86,7 @@ install_units() {
     "$USER_HOME/.config/systemd/user/"
   need_sudo loginctl enable-linger "$USER_NAME"
   systemctl --user daemon-reload
-  systemctl --user enable media-stack.service
+  systemctl --user disable media-stack.service 2>/dev/null || true
   systemctl --user enable --now \
     torrent-stall-recovery.timer \
     download-activity-log.timer \
