@@ -6,7 +6,7 @@ Single map of **what runs automatically** vs **manual/archive**. Live repo: `/mn
 
 | Unit | Schedule / mode | Entry script |
 |------|-----------------|--------------|
-| `media-stack.service` | boot | `host/ensure-jellyfin-media-mount.sh` → `docker compose up` |
+| `media-stack.service` | optional boot | `docker compose up -d` — **disabled by default**; use **`jf start`** instead |
 | `jellyfin-drive-guard.timer` | periodic | `host/jellyfin-drive-guard.sh` → may call `host/recover-jellyfin-drive.sh` |
 | `torrent-stall-recovery.timer` | 30 min | `download-maintenance.sh` |
 | `queue-missing-downloads.timer` | 24 h | `maintenance/queue-missing-downloads.py` |

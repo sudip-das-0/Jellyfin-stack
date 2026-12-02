@@ -237,7 +237,12 @@ if [[ -f "$STALL_UNIT" ]] && grep -q "STALL_SECONDS=${STALL_SECONDS_DEFAULT}" "$
 else
   warn "torrent-stall-recovery.service missing STALL_SECONDS=${STALL_SECONDS_DEFAULT} (sync from systemd/user/)"
 fi
-for unit in media-stack.service torrent-stall-recovery.timer download-activity-log.timer qbit-network-profile.timer jellyfin-drive-guard.timer; do
+if systemctl --user is-enabled media-stack.service &>/dev/null; then
+  warn "media-stack.service enabled (boot auto-start); default is disabled — use jf start"
+else
+  ok "media-stack.service disabled (manual jf start)"
+fi
+for unit in torrent-stall-recovery.timer download-activity-log.timer qbit-network-profile.timer jellyfin-drive-guard.timer; do
   systemctl --user is-enabled "$unit" &>/dev/null && ok "enabled $unit" || warn "not enabled: $unit"
 done
 if lg_tv_optimize_enabled; then

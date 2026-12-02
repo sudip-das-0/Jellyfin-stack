@@ -23,7 +23,7 @@ On this PC, `http://127.0.0.1:<port>` works too.
 
 **Operator secrets:** copy `.env.example` → `.env` on each host. That file is loaded by `lib/stack-paths.sh`, `docker compose`, and systemd (`EnvironmentFile=`). Do not put live passwords in README or other docs.
 
-**Docker start/stop:** on the host — `cd /mnt/jellyfin/scripts && docker compose stop|start <service>`, or Homarr’s Docker widget, or `systemctl --user restart media-stack.service` for the whole stack.
+**Docker start/stop:** **`jf`** (toggle) or **`jf start`** / **`jf stop`** on the host. Per-service: `docker compose stop|start <service>` in this directory, or Homarr’s Docker widget. Boot auto-start is off by default (`media-stack.service` disabled).
 
 ## Layout
 
@@ -45,7 +45,7 @@ On this PC, `http://127.0.0.1:<port>` works too.
 
 **New PC:** plug in the SSD, then `./setup-new-host.sh` (packages, `/mnt/jellyfin` mount, Docker, systemd). Copy `~/arr/config` from the old machine afterwards.
 
-Start: `cd /mnt/jellyfin/scripts && docker compose up -d` or `systemctl --user start media-stack.service`.
+Start: **`jf`** or **`jf start`** (after the jellyfin SSD is mounted).
 
 Re-wire: `./register-stack-hooks.sh` (includes `apply/*` + Homarr from `.env`) · Verify: `./stack-verify.sh` · Automation: [`docs/automation-manifest.md`](docs/automation-manifest.md) · Apply index: [`apply/README.md`](apply/README.md) · Manual: [`manual/`](manual/)
 

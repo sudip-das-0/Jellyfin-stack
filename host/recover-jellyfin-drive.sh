@@ -15,7 +15,7 @@ fi
 
 skip_jf=$([[ "${RECOVER_SKIP_JELLYFIN:-0}" == "1" ]] && echo 1 || echo 0)
 log "restarting stack under ${JELLYFIN_MNT}"
-jellyfin_restart_stack "$skip_jf"
+RECOVER_SKIP_JELLYFIN="$skip_jf" jellyfin_stack_up
 
 log "resuming errored qBit jobs (if any)"
 python3 - <<PY || true

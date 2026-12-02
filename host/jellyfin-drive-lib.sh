@@ -8,11 +8,11 @@ _jellyfin_drive_lib="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 source "${_jellyfin_drive_lib}/../lib/stack-paths.sh"
 unset _jellyfin_drive_lib
 
-JELLYFIN_GUARD_CONTAINERS=(qbittorrent sonarr radarr jellyfin homarr glances)
-JELLYFIN_STACK_CONTAINERS=(
-  qbittorrent sonarr radarr prowlarr bazarr jellyseerr jellyfin homarr glances
-)
 JELLYFIN_ENSURE_MOUNT="${HOST_DIR}/ensure-jellyfin-media-mount.sh"
+# compose services when jellyfin container must stay down (RECOVER_SKIP_JELLYFIN=1)
+JELLYFIN_STACK_SERVICES_NO_JF=(
+  qbittorrent sonarr radarr prowlarr bazarr jellyseerr homarr glances
+)
 JF_STACK_PAUSE_FILE="${JF_STACK_PAUSE_FILE:-${HOME}/arr/jellyfin-drive-guard/user-paused.stack}"
 
 jf_stack_user_paused() {
@@ -76,6 +76,31 @@ jellyfin_prepare_volume() {
   "$JELLYFIN_ENSURE_MOUNT"
 }
 
+jellyfin_stack_running() {
+  mountpoint -q "$JELLYFIN_MNT" 2>/dev/null || return 1
+  stack_compose ps --status running -q 2>/dev/null | grep -q .
+}
+
+jellyfin_stack_up() {
+  local skip_jf="${RECOVER_SKIP_JELLYFIN:-0}"
+  jellyfin_prepare_volume || return 1
+  if [[ "$skip_jf" == "1" ]]; then
+    stack_compose up -d "${JELLYFIN_STACK_SERVICES_NO_JF[@]}"
+  else
+    stack_compose up -d
+  fi
+}
+
+jellyfin_stack_down() {
+  local logger=${1:-}
+  mountpoint -q "$JELLYFIN_MNT" 2>/dev/null || return 0
+  if ! jellyfin_stack_running; then
+    return 0
+  fi
+  stack_compose stop
+  [[ -n "$logger" ]] && "$logger" "compose stop (full stack)"
+}
+
 # Names of running containers, one per line (single docker call; empty if docker is down).
 jellyfin_running_containers() {
   docker ps --format '{{.Names}}' 2>/dev/null || true
@@ -86,61 +111,6 @@ jellyfin_container_running() {
   local name=$1 list=${2-}
   [[ -n "$list" ]] || list=$(jellyfin_running_containers)
   grep -qx -- "$name" <<<"$list"
-}
-
-jellyfin_docker_start_or_restart() {
-  local c="$1" running=${2-}
-  if jellyfin_container_running "$c" "$running"; then
-    docker restart "$c"
-  else
-    docker start "$c"
-  fi
-}
-
-jellyfin_restart_stack() {
-  local skip_jellyfin="${1:-0}"
-  local c running
-  running=$(jellyfin_running_containers)
-  for c in "${JELLYFIN_STACK_CONTAINERS[@]}"; do
-    if [[ "$skip_jellyfin" == "1" && "$c" == jellyfin ]]; then
-      continue
-    fi
-    jellyfin_docker_start_or_restart "$c" "$running"
-  done
-}
-
-jellyfin_start_guard_stack() {
-  local c any=0 running
-  running=$(jellyfin_running_containers)
-  for c in "${JELLYFIN_GUARD_CONTAINERS[@]}"; do
-    if ! grep -qx -- "$c" <<<"$running"; then
-      docker start "$c" >/dev/null 2>&1 && any=1 || true
-    fi
-  done
-  (( any )) && sleep 3
-  return 0
-}
-
-# True (0) when any of qbittorrent/sonarr/radarr is not running.
-jellyfin_download_stack_down() {
-  local running c
-  running=$(jellyfin_running_containers)
-  for c in qbittorrent sonarr radarr; do
-    grep -qx -- "$c" <<<"$running" || return 0
-  done
-  return 1
-}
-
-# Stop the guard containers that are running (one docker ps); logs via $1 (function name) if given.
-jellyfin_stop_guard_stack() {
-  local logger=${1:-} c running
-  running=$(jellyfin_running_containers)
-  for c in "${JELLYFIN_GUARD_CONTAINERS[@]}"; do
-    grep -qx -- "$c" <<<"$running" || continue
-    docker stop "$c" >/dev/null 2>&1 || true
-    [[ -n "$logger" ]] && "$logger" "stopped container $c"
-  done
-  return 0
 }
 
 jellyfin_qbit_pause_all() {

@@ -9,9 +9,7 @@ source "${GUARD_HOME}/jellyfin-drive-lib.sh"
 export SCRIPTS_ROOT
 LOG="${GUARD_LOG:-${HOME}/arr/jellyfin-drive-guard/drive-guard.log}"
 STATE="${GUARD_STATE:-${HOME}/arr/jellyfin-drive-guard/drive-guard.state}"
-HEAL_STAMP="$(dirname "$STATE")/heal.stamp"
 UUID_DEV="/dev/disk/by-uuid/${JELLYFIN_UUID}"
-HEAL_MIN_INTERVAL="${DRIVE_GUARD_HEAL_INTERVAL_SEC:-30}"
 GUARD_POLL_SEC="${DRIVE_GUARD_POLL_SEC:-5}"
 
 log() {
@@ -24,25 +22,15 @@ write_state() { mkdir -p "$(dirname "$STATE")"; echo "$1" >"$STATE"; }
 
 ssd_present() { [[ -e "$UUID_DEV" ]]; }
 
-heal_rate_limited() {
-  local now last=0
-  now=$(date +%s)
-  mkdir -p "$(dirname "$HEAL_STAMP")"
-  [[ -f "$HEAL_STAMP" ]] && last=$(cat "$HEAL_STAMP" 2>/dev/null || echo 0)
-  (( now - last < HEAL_MIN_INTERVAL )) && return 0
-  echo "$now" >"$HEAL_STAMP"
-  return 1
-}
-
 restore_stack() {
   if [[ -x "${HOST_DIR}/recover-jellyfin-drive.sh" ]]; then
     log "running ${HOST_DIR}/recover-jellyfin-drive.sh"
     if RECOVER_SKIP_JELLYFIN=0 "${HOST_DIR}/recover-jellyfin-drive.sh" >>"$LOG" 2>&1; then
       return 0
     fi
-    log "recover-jellyfin-drive failed — docker start (guard set)"
+    log "recover-jellyfin-drive failed — compose up"
   fi
-  jellyfin_start_guard_stack
+  RECOVER_SKIP_JELLYFIN=0 jellyfin_stack_up >>"$LOG" 2>&1 || true
 }
 
 restore_if_needed() {
@@ -79,6 +67,6 @@ if [[ "$prev" == "healthy" ]]; then
   log "SSD not ready — waiting for UUID=${JELLYFIN_UUID} (poll every ${GUARD_POLL_SEC}s)"
 fi
 jellyfin_qbit_pause_all
-jellyfin_stop_guard_stack log
+jellyfin_stack_down log
 write_state waiting
 exit 0

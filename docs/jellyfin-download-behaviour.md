@@ -118,7 +118,7 @@ Runs immediately after dedupe in `download-maintenance.sh`.
 | `qbit-network-profile.timer` | 2 min — SSID → qBit limits |
 | `lg-tv-optimize.service` | always on — continuous LG TV queue worker (timer disabled) |
 | `lg-tv-new-media-watch.service` | always — detect new files |
-| `media-stack.service` | boot — `docker compose up -d` |
+| `media-stack.service` | optional boot — off by default; use **`jf start`** |
 
 **Incomplete seasons:** maintenance runs `series-season-completeness.py`; on partial seasons it triggers `sonarr-search-incomplete-seasons.py` (SeasonSearch, at most once per **12 h** per season — set `SONARR_SEASON_SEARCH_COOLDOWN_HOURS=0` to bypass).
 

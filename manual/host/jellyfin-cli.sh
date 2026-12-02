@@ -31,37 +31,32 @@ require_mount() {
   }
 }
 
-stack_is_running() {
-  require_mount
-  stack_compose ps --status running -q 2>/dev/null | grep -q .
-}
-
 cmd_up() {
   jf_stack_clear_paused
-  jellyfin_prepare_volume || exit 1
-  if stack_is_running; then
+  if jellyfin_stack_running; then
     echo "jf: up"
     stack_compose ps
     return 0
   fi
   echo "jf: up"
-  stack_compose up -d
+  jellyfin_stack_up
   stack_compose ps
 }
 
 cmd_down() {
   require_mount
   jf_stack_set_paused
-  if ! stack_is_running; then
+  if ! jellyfin_stack_running; then
     echo "jf: down"
     return 0
   fi
   echo "jf: down"
-  stack_compose stop
+  jellyfin_stack_down
 }
 
 cmd_toggle() {
-  if stack_is_running; then
+  require_mount
+  if jellyfin_stack_running; then
     cmd_down
   else
     cmd_up
@@ -84,7 +79,7 @@ EOF
 }
 
 case "$cmd" in
-  start|up) cmd_up ;;
+  start|up) require_mount; cmd_up ;;
   stop|down) cmd_down ;;
   toggle|"") cmd_toggle ;;
   status|ps) require_mount; stack_compose ps ;;
