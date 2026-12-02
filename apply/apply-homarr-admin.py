@@ -2,6 +2,7 @@
 """Ensure Homarr credentials match HOMARR_ADMIN_* in scripts/.env (LAN weak passwords OK)."""
 from __future__ import annotations
 
+import json
 import os
 import secrets
 import sqlite3
@@ -83,23 +84,60 @@ def seed_admin(con: sqlite3.Connection, username: str, password: str) -> None:
             "INSERT INTO groupMember (group_id, user_id) VALUES (?, ?)",
             (group_id, user_id),
         )
-        con.execute(
-            "UPDATE onboarding SET previous_step = step, step = 'finish' WHERE step != 'finish'"
-        )
-        con.execute("DELETE FROM serverSetting WHERE setting_key = ?", (CLAIM_KEY,))
+        mark_onboarding_complete(con)
         con.commit()
     except Exception:
         con.rollback()
         raise
 
 
-def update_password(con: sqlite3.Connection, user_id: str, password: str) -> None:
-    pw_hash = hash_password(password)
-    con.execute("UPDATE user SET password = ? WHERE id = ?", (pw_hash, user_id))
+def ensure_home_board(con: sqlite3.Connection) -> None:
+    board_name = os.environ.get("HOMARR_BOARD_NAME", "Media-stack")
+    row = con.execute(
+        """
+        SELECT id FROM board
+        WHERE name IN (?, 'dashboard')
+        ORDER BY CASE name WHEN ? THEN 0 ELSE 1 END
+        LIMIT 1
+        """,
+        (board_name, board_name),
+    ).fetchone()
+    if not row:
+        row = con.execute("SELECT id FROM board LIMIT 1").fetchone()
+    if not row:
+        return
+    setting = con.execute(
+        "SELECT value FROM serverSetting WHERE setting_key = 'board'"
+    ).fetchone()
+    if not setting:
+        return
+    try:
+        parsed = json.loads(setting[0])
+    except json.JSONDecodeError:
+        return
+    inner = parsed.get("json", parsed)
+    if inner.get("homeBoardId"):
+        return
+    inner["homeBoardId"] = row[0]
+    inner["mobileHomeBoardId"] = row[0]
+    con.execute(
+        "UPDATE serverSetting SET value = ? WHERE setting_key = 'board'",
+        (json.dumps({"json": inner}),),
+    )
+
+
+def mark_onboarding_complete(con: sqlite3.Connection) -> None:
     con.execute(
         "UPDATE onboarding SET previous_step = step, step = 'finish' WHERE step != 'finish'"
     )
     con.execute("DELETE FROM serverSetting WHERE setting_key = ?", (CLAIM_KEY,))
+    ensure_home_board(con)
+
+
+def update_password(con: sqlite3.Connection, user_id: str, password: str) -> None:
+    pw_hash = hash_password(password)
+    con.execute("UPDATE user SET password = ? WHERE id = ?", (pw_hash, user_id))
+    mark_onboarding_complete(con)
     con.commit()
 
 
@@ -172,7 +210,7 @@ def main() -> int:
                     str(ROOT / "docker-compose.yml"),
                     "--env-file",
                     str(ROOT / ".env"),
-                    "start",
+                    "restart",
                     "homarr",
                 ],
                 cwd=ROOT,
@@ -208,7 +246,7 @@ def main() -> int:
                 str(ROOT / "docker-compose.yml"),
                 "--env-file",
                 str(ROOT / ".env"),
-                "start",
+                "restart",
                 "homarr",
             ],
             cwd=ROOT,

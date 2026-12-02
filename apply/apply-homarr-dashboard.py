@@ -34,6 +34,10 @@ APP_SPECS = [
     ("qBittorrent", "http://{lan}:8080", "qbittorrent"),
 ]
 
+# Removed from docker-compose; drop stale Homarr tiles on apply.
+REMOVED_APP_NAMES = frozenset({"Portainer"})
+REMOVED_APP_HREF_MARKERS = (":9000",)
+
 ICON = "https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/png/{icon}.png"
 HOMARR_DB = ROOT / "homarr" / "appdata" / "db" / "db.sqlite"
 
@@ -262,6 +266,26 @@ def integration_create(api_key: str, name: str, kind: str, url: str, secrets: li
     return res["integration"]["id"]
 
 
+def prune_removed_apps(api_key: str) -> None:
+    try:
+        page = rest(api_key, "GET", "/api/apps/paginated?pageIndex=0&pageSize=100&search=")
+    except RuntimeError as exc:
+        print(f"Note: could not list apps for prune: {exc}", file=sys.stderr)
+        return
+    for app in page.get("items", []):
+        name = (app.get("name") or "").strip()
+        href = (app.get("href") or "").strip()
+        if name not in REMOVED_APP_NAMES and not any(m in href for m in REMOVED_APP_HREF_MARKERS):
+            continue
+        app_id = app["id"]
+        try:
+            rest(api_key, "DELETE", f"/api/apps/{app_id}")
+        except RuntimeError:
+            esc_id = app_id.replace("'", "''")
+            homarr_sqlite(f"DELETE FROM app WHERE id = '{esc_id}'")
+        print(f"Removed stale Homarr app {name!r}", file=sys.stderr)
+
+
 def ensure_app(api_key: str, name: str, href: str, icon: str) -> str:
     page = rest(api_key, "GET", "/api/apps/paginated?pageIndex=0&pageSize=100&search=")
     for app in page.get("items", []):
@@ -350,6 +374,7 @@ def main() -> int:
 
     api_key = ensure_api_key()
     keys = read_keys()
+    prune_removed_apps(api_key)
 
     integ: dict[str, str] = {
         "sonarr": integration_create(
