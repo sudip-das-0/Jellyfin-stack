@@ -11,6 +11,7 @@ systemctl --user daemon-reload
 # Stack start: use `jf start` (media-stack.service is optional boot auto-start, disabled by default)
 systemctl --user disable media-stack.service 2>/dev/null || true
 systemctl --user enable --now torrent-stall-recovery.timer download-activity-log.timer
-systemctl --user enable --now lg-tv-optimize.service lg-tv-new-media-watch.service
+# LG TV encode worker (only when LG_TV_OPTIMIZE_ENABLED=1 in scripts/.env):
+# systemctl --user enable --now lg-tv-optimize.service lg-tv-new-media-watch.service
 ```
 

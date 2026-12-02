@@ -182,7 +182,7 @@ if [[ -x "$JF_CLI" ]]; then
   ok "manual CLI: $JF_CLI"
   if [[ -x "${HOME}/.local/bin/jellyfin" ]] \
     && ! cmp -s "$JF_CLI" "${HOME}/.local/bin/jellyfin" 2>/dev/null; then
-    warn "reinstall CLI: install -m 755 $JF_CLI ~/.local/bin/jellyfin; install -m 755 ${MANUAL_DIR}/host/jf.sh ~/.local/bin/jf"
+    warn "reinstall CLI: install -m 755 $JF_CLI ~/.local/bin/jellyfin; install -m 755 ${MANUAL_DIR}/host/jf.sh ~/.local/bin/jf (jf and jellyfin are the same)"
   elif [[ -x "${HOME}/.local/bin/jellyfin" ]]; then
     ok "~/.local/bin/jellyfin matches manual/host/jellyfin-cli.sh"
   fi

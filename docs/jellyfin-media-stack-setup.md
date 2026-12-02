@@ -23,7 +23,7 @@ LAN IP: **192.168.0.175** (pinned on Wi‑Fi `Sonai 1`; DHCP may also show `192.
 
 Compose file: **`/mnt/jellyfin/scripts/docker-compose.yml`**
 
-Operator logins: **`/mnt/jellyfin/scripts/.env`** (copy from `.env.example`). After `docker compose up -d`, run `./register-stack-hooks.sh` or at least `apply/apply-homarr-admin.sh` when those keys are set.
+Operator logins: **`/mnt/jellyfin/scripts/.env`** (copy from `.env.example`). After **`jf start`**, run `./register-stack-hooks.sh` or at least `apply/apply-homarr-admin.sh` when those keys are set.
 
 Seerr config: **`~/arr/config/jellyseerr/`** (folder name unchanged; app title in UI may still say “Jellyseerr”).
 
@@ -98,21 +98,20 @@ Usernames and passwords for this stack live in **`/mnt/jellyfin/scripts/.env`** 
 
 ---
 
-## Commands: `jellyfin` helper
+## Stack CLI (`jf` / `jellyfin`)
 
-Script: **`~/.local/bin/jellyfin`** (on `PATH`) — controls the **entire** stack (Jellyfin, Seerr, Radarr, Sonarr, qBittorrent, Prowlarr, Bazarr).
+Installed to **`~/.local/bin/jf`** and **`~/.local/bin/jellyfin`** (same tool). Controls the **entire** compose stack (Jellyfin, Seerr, Radarr, Sonarr, qBittorrent, Prowlarr, Bazarr, Homarr, Glances).
 
 ```bash
-jellyfin start          # start all stack containers (compose up -d)
-jellyfin stop           # stop all stack containers
-jellyfin restart        # restart all
-jellyfin status         # docker compose ps
-jellyfin logs           # follow Jellyfin logs only (Ctrl+C)
-jellyfin logs all       # follow all services
-
-jf                      # toggle start/stop (pauses drive-guard while stopped)
-jellyfin start|stop|status
-jellyfin help
+jf                      # toggle up ↔ down (default)
+jf start                # compose up -d
+jf stop                 # compose stop (pauses drive-guard until jf start)
+jf status               # compose ps
+jf restart              # restart all services
+jf restart jellyfin     # one service
+jf logs                 # follow Jellyfin logs
+jf logs all             # all services
+jf help
 ```
 
 **On boot:** Stack does **not** auto-start (`media-stack.service` disabled, compose `restart: "no"`). Use **`jf`** after login to bring it up.
@@ -121,11 +120,12 @@ jellyfin help
 
 ## Docker Compose (manual)
 
+Prefer **`jf`** for the full stack. Use compose directly for single-service work:
+
 ```bash
 cd /mnt/jellyfin/scripts
 
-docker compose up -d              # start all services
-docker compose stop               # stop all
+docker compose stop               # stop all (prefer jf stop)
 docker compose ps
 docker compose restart jellyfin
 docker compose pull jellyseerr    # Seerr image (service name still jellyseerr)
@@ -230,7 +230,7 @@ Override stall window: `STALL_SECONDS=43200` (12 h) in `torrent-stall-recovery.s
 
 | Item | Path |
 |------|------|
-| **Live** (used by `jellyfin start`) | `/mnt/jellyfin/scripts/docker-compose.yml` |
+| **Live** (used by `jf` / `jellyfin`) | `/mnt/jellyfin/scripts/docker-compose.yml` |
 
 ### Check if something is downloading
 
@@ -295,7 +295,7 @@ Configured in **`/mnt/jellyfin/jellyfin/config/config/encoding.xml`** (also visi
 3. On the **LG Jellyfin app**: **Settings → Playback** — avoid forcing a lower max bitrate than needed; disable “Prefer fMP4” only if you have playback issues (try defaults first).
 4. **Radarr/Sonarr**: quality profiles that prefer **H.264 + AAC** (or remux) at resolutions the TV handles (often **1080p** for smooth direct play; **4K HEVC** may direct-play on G4 if the file matches TV capabilities — if you see transcodes, pick a 1080p H.264 release in Radarr).
 
-After editing `encoding.xml`, restart Jellyfin: **`jellyfin restart`** (restarts full stack) or `docker compose restart jellyfin` from `~/arr`.
+After editing `encoding.xml`, restart Jellyfin only: **`jf restart jellyfin`** or `cd /mnt/jellyfin/scripts && docker compose restart jellyfin`.
 
 ---
 
@@ -357,7 +357,7 @@ cat /sys/devices/pci0000:00/0000:00:1f.0/PNP0C09:00/VPC2004:00/conservation_mode
 **Already in good shape**
 
 - Stack starts only when you run `jf` / `jf start` (no boot unit; compose `restart: "no"`).
-- `jellyfin start` / `stop` = full stack.
+- `jf` / `jf start` / `jf stop` = full stack.
 - Seerr + Jellyfin 12 sign-in, playback tuning (Intel QSV + HW decode for HEVC/VP9).
 - Media on 2 TB drive; downloads not filling internal SSD.
 - TLP battery conservation ~80%.
@@ -390,6 +390,6 @@ curl -s -u "${QBIT_USER}:${QBIT_PASS}" http://127.0.0.1:8080/api/v2/torrents/inf
 | *arr configs | `~/arr/config/` |
 | Seerr settings / DB | `~/arr/config/jellyseerr/settings.json`, `.../db/db.sqlite3` |
 | Jellyfin config | `/mnt/jellyfin/jellyfin/config/` |
-| Jellyfin CLI | `~/.local/bin/jellyfin` |
+| Stack CLI | `~/.local/bin/jf`, `~/.local/bin/jellyfin` |
 | This doc | `/mnt/jellyfin/scripts/docs/jellyfin-media-stack-setup.md` |
 | Download behaviour rules | `/mnt/jellyfin/scripts/docs/jellyfin-download-behaviour.md` |

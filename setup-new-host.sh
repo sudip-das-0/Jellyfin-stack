@@ -75,7 +75,7 @@ host_layout() {
   fi
   install -m 755 "${MANUAL_DIR}/host/jellyfin-cli.sh" "${USER_HOME}/.local/bin/jellyfin"
   install -m 755 "${MANUAL_DIR}/host/jf.sh" "${USER_HOME}/.local/bin/jf"
-  echo "CLI: jellyfin, jf → ${MANUAL_DIR}/host/"
+  echo "CLI: jf, jellyfin (same script) → ~/.local/bin/"
   grep -q '.local/bin' "$USER_HOME/.bashrc" 2>/dev/null \
     || echo 'export PATH="$HOME/.local/bin:$PATH"' >>"$USER_HOME/.bashrc"
 }
@@ -132,11 +132,11 @@ They are NOT on the SSD. From the old machine:
 Then on this PC:
 
   edit $SCRIPTS_ROOT/.env (credentials + ARR_CONFIG_ROOT if you copied an old .env)
-  jellyfin restart
+  jf start
   $SCRIPTS_ROOT/register-stack-hooks.sh   # apply/*, Homarr from .env
 
+Stack: jf (toggle), jf start/stop/status — see README.md
 Log out and back in once so 'docker' works without sudo.
-Docker: docker compose in $SCRIPTS_ROOT (see README.md)
 Pipeline / skipping videos: $SCRIPTS_ROOT/docs/from-download-to-tv.md
 EOF
 }
